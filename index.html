@@ -234,6 +234,7 @@ main{padding-bottom:110px}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-radius:28px 28px 0 0;box-shadow:0 -20px 50px -20px rgba(0,0,0,.5);padding:22px max(4vw,16px) calc(26px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;animation:up .25s ease-out}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 .sheet .in{max-width:640px;margin:0 auto}
+.sheet.talk{top:0;max-height:none;border-radius:0;padding-top:calc(28px + env(safe-area-inset-top))}.sheet.talk .mic{width:170px;height:170px;font-size:1.25em;margin:22px auto 10px}
 .ans{border-radius:20px;padding:16px;margin-top:12px}.ans-g{background:var(--mint)}.ans-r{background:var(--peach)}.ans-p{background:var(--lilac)}
 .rci{display:grid;grid-template-columns:minmax(0,2fr) 96px minmax(0,1.5fr) auto;gap:8px;align-items:center;margin-bottom:8px}
 @media(max-width:600px){.rci{grid-template-columns:minmax(0,1fr) 96px auto}.rci select{grid-column:1/3;grid-row:2}}
@@ -261,7 +262,7 @@ nav a.on{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#0b0b
 .mic{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#0b0b0b;box-shadow:0 14px 28px -12px var(--gold)}
 .sample{background:linear-gradient(90deg,#0b0b0b,#33280a);border:1px solid rgba(212,175,55,.45)}.sample .btn{background:var(--gold);border-color:var(--gold);color:#0b0b0b}
 .card{border-color:var(--line)}h2{position:relative;padding-bottom:8px}h2::after{content:"";position:absolute;left:0;bottom:0;width:48px;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--gold),var(--g))}
-main{padding-top:40px}.monthbar{margin-bottom:22px}.monthbar strong{font-family:Fredoka,Figtree,sans-serif}.monthbar .btn{border-color:var(--gold)}
+main{padding-top:40px}body>main.wrap{padding-top:30px}#monthbar{margin-top:0;margin-bottom:22px}#monthbar strong{font-size:1.4em}.monthbar{margin-bottom:22px}.monthbar strong{font-family:Fredoka,Figtree,sans-serif}.monthbar .btn{border-color:var(--gold)}
 .bgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}@media(max-width:700px){.bgrid{grid-template-columns:1fr}}
 .per{font-style:normal;color:var(--mute);padding-inline-end:12px;white-space:nowrap;font-size:.85em}
 .lrow{border-top:1px dashed var(--line);padding:12px 0}.lpick{columns:3 220px;column-gap:18px;margin-top:10px;background:light-dark(#fbf7ec,#17140c);border-radius:16px;padding:12px}
@@ -820,10 +821,16 @@ function vCal(){const evs=allEv(),up=evs.filter(e=>dayDiff(e.date)>=0),[y,mo]=ca
 let VQ=null,vqText='',vqMsg='',vqVoice=false;
 const CATKW=[[/lunch|dinner|breakfast|restaurant|take ?out|takeaway|ate out|eat out|fast food|snack/,/dining|restaurant|eat/i],[/grocer|supermarket|market|food/,/grocer|food/i],[/electric|light bill|water bill|water|gas|utilit|grenlec|nawasa/,/utilit|electric|water/i],[/phone|data|top ?up|internet|wifi|digicel|flow/,/phone|internet/i],[/bus|taxi|fuel|gas station|petrol|transport|fare/,/transport|fuel/i],[/rent|mortgage/,/rent|mortgage/i],[/school|tuition|books|uniform|daycare|childcare/,/school|child/i],[/doctor|clinic|hospital|dentist|check ?up/,/^medical|doctor|health/i],[/medicine|medication|pharmacy|tablets|prescription|panadol|tylenol|advil|cough|vitamin|ointment|syrup/,/medicat/i],[/hair|nails|salon|barber|makeup|beauty|lotion/,/beauty|personal/i],[/clothes|shoes|dress|shirt|pants/,/cloth/i],[/movie|cinema|party|concert|fete|entertain/,/entertain/i],[/netflix|spotify|subscription/,/subscri/i],[/gift|present|christmas/,/gift|holiday/i],[/pet|dog|cat|vet/,/pet/i],[/soap|detergent|toilet paper|cleaning|household/,/household/i],[/repair|plumber|electrician|mechanic/,/repair|vehicle/i],[/loan|credit card|debt/,/loan|credit/i],[/church|tithe|offering|charity|donat/,/church|charit/i]];
 const INCKW=[[/salary/,/salary/i],[/wage/,/wage/i],[/bonus/,/bonus/i],[/remit|sent me|abroad|overseas|western union|moneygram/,/remit/i],[/sold|sale|revenue|client|customer|business/,/revenue/i]];
-function parseSpend(t){const s=' '+String(t).toLowerCase()+' ';
+function spokenNum(t){let s=String(t||'').toLowerCase();
+ s=s.replace(/(\d),(\d{3})\b/g,'$1$2').replace(/(\d),(\d{3})\b/g,'$1$2').replace(/\b(\d{1,2}):00\b/g,'$100');
+ s=s.replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[\s-](one|two|three|four|five|six|seven|eight|nine)\b/g,(m,x,y)=>String(NUMW[x]+NUMW[y])).replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b/g,m=>String(NUMW[m])).replace(/\ba\s+(hundred|thousand)\b/g,'1 $1');
+ s=s.replace(/(\d+)\s*hundred(?:\s+(?:and\s+)?(\d{1,2})\b)?/g,(m,a,b)=>String(+a*100+(+b||0)));
+ s=s.replace(/(\d+(?:\.\d+)?)\s*(?:thousand\b|k\b)(?:\s+(?:and\s+)?(\d{1,3})\b)?/g,(m,a,b)=>String(Math.round(+a*1000)+(+b||0)));
+ return s}
+function parseSpend(t){const s=' '+spokenNum(t)+' ';
  const inc=/\b(got paid|get paid|paid me|received|receive|earned|earn|income|salary|wages?|bonus|remittance|sent me|revenue|sold|made \$?\d)/.test(s)&&!/\b(spent|spend|bought|buy|paid for|paid the|cost)\b/.test(s);
  let date=today();if(/yesterday/.test(s)){const d=new Date();d.setDate(d.getDate()-1);date=ymd(d)}
- let m=s.match(/\$\s*(\d+(?:[.,]\d{1,2})?)/)||s.match(/\b(?:spent|spend|paid|pay|cost|costs|was|received|earned|got paid|got)\s+(\d+(?:[.,]\d{1,2})?)\b/),amt=m?num(m[1].replace(',','.')):null;if(amt===null){const p=parse(t.replace(/\b(vehicle|car|phone|line|child|kid|son|daughter|unit|house|apartment|no\.?|number)\s*#?\d+\b/gi,' '));amt=p.price}
+ let m=s.match(/\$\s*(\d+(?:[.,]\d{1,2})?)/)||s.match(/\b(?:spent|spend|paid|pay|cost|costs|was|received|earned|got paid|got)\s+(\d+(?:[.,]\d{1,2})?)\b/),amt=m?num(m[1].replace(',','.')):null;if(amt===null){const p=parse(spokenNum(t).replace(/\b(vehicle|car|phone|line|child|kid|son|daughter|unit|house|apartment|no\.?|number)\s*#?\d+\b/gi,' '));amt=p.price}
  const list=inc?S.inc:S.exp,kws=inc?INCKW:CATKW;let cat=null;
  for(const [w,r] of kws)if(w.test(s)){cat=list.find(x=>r.test(x.name));if(cat)break}
  if(!cat)cat=list.find(x=>x.name.toLowerCase().split(/[^a-z]+/).some(wd=>wd.length>3&&s.includes(wd)));
@@ -929,7 +936,30 @@ function bindRec(){const f=$('#recf');if(!f)return;document.querySelectorAll('[d
  document.querySelectorAll('[data-recdel]').forEach(b=>b.onclick=()=>{S.rec=(S.rec||[]).filter(r=>r.id!==b.dataset.recdel);save('settings');vCal()})}
 
 /* ---------- ASK SERENI: one button for everything ---------- */
-let ASK={open:false,q:'',ans:null,busy:false};
+let ASK={open:false,q:'',ans:null,busy:false,talk:false,ctx:null};
+/* ---------- TALK TO SERENI: shopping set up by voice ---------- */
+const SHOPW=/\b(shopping|grocer(?:y|ies)|supermarket|market run|go(?:ing)? to the (?:store|shop|market)|about to shop|shop for)\b/;
+const MODW=new Set('brown white olive peanut ice toilet cooking baking soft orange apple grape hot sweet green red yellow corn dish washing ground salt coconut condensed evaporated cream baby paper garbage tomato whole wheat frozen fresh sliced cheddar bottled mineral fruit hand body bath sour sweetened plain sandwich spring irish french macaroni curry hair laundry fabric liquid powdered skimmed full low tin canned dry'.split(' '));
+const MODP={chicken:/^(wings?|breasts?|thighs?|legs?|backs?|necks?|feet|franks?|sausages?|nuggets?|stock|soup|livers?)$/,fish:/^(sticks?|fingers?|cakes?)$/,tea:/^bags?$/,lemon:/^juice$/,lime:/^juice$/,pork:/^(chops?|ribs?|mince|chunks?|sausages?)$/,beef:/^(mince|steak|stew|chunks?|sausages?|franks?)$/,turkey:/^(wings?|necks?|ham|breasts?)$/,sugar:/^(cane)$/};
+function groupWords(x){const w=x.split(' '),out=[];let cur=[];w.forEach((t,i)=>{cur.push(t);const nx=w[i+1];if(!(nx&&(MODW.has(t)||(MODP[t]&&MODP[t].test(nx))))){out.push(cur.join(' '));cur=[]}});if(cur.length)out.push(cur.join(' '));return out}
+function shopIntent(q){const s=' '+spokenNum(q).toLowerCase().replace(/[$]/g,' $')+' ';
+ let budget=null,m=s.match(/budget\s*(?:is|of|will be|=|:)?\s*(?:about|around)?\s*\$?\s*(\d+(?:\.\d+)?)/)||s.match(/\$?\s*(\d+(?:\.\d+)?)\s*(?:dollars?\s*)?(?:budget|to spend|is my budget)/)||s.match(/\b(?:spend|have|got)\s*(?:only|about|up to)?\s*\$\s*(\d+(?:\.\d+)?)/);
+ let t=s;if(m){budget=+m[1];t=t.replace(m[0],' ')}
+ t=t.split(/[.!?]|\bso\b|\bget ready\b|\bready\b|\bhelp me\b|\bdo the\b/).map(x=>x.trim());
+ let items=[];for(const part of t){const k=part.match(/\b(?:i need(?: to (?:get|buy|pick up))?|need|i'?m (?:getting|buying|picking up)|pick(?:ing)? up|to get|to buy|buy|get|my list(?: is)?|list(?: is)?|items? (?:are|is)?)\s*[:,]?\s+(.+)/);
+  if(!k)continue;k[1].split(/,|;|\band\b|\balso\b|\bplus\b|\bthen\b/).forEach(x=>{x=x.replace(/\b(some|the|a|an|my|of|please|too|as well)\b/g,' ').replace(/[^a-z0-9.' -]/g,' ').replace(/\s+/g,' ').trim();
+   if(/\b(about to|going to|gonna|budget|calculat|shopping|items?|things|stuff|ready|i'?m|i am|for me)\b/.test(x))return;(!/\d/.test(x)&&x.includes(' ')?groupWords(x):[x]).forEach(x=>{if(x&&x.length>1&&!/^(items?|things?|stuff|them|it|list|that|what|shopping|groceries|the items|i'?m about to pick up)$/.test(x)&&!/\b(about to|going to|gonna|budget|calculat|shopping)\b/.test(x))items.push(x[0].toUpperCase()+x.slice(1))})})}
+ return{budget,items:[...new Set(items)]}}
+function shopAns(q){const r=shopIntent(q),prev=SHOP.started&&SHOP.items.length;ASK.ctx=null;
+ if(r.budget===null&&!r.items.length){ASK.ctx='shop';return{tone:'p',text:"Sure, let's get your shopping ready. What's your budget, and what's on your list?",sub:'For example: "My budget is 150. I need rice, milk, chicken and bread."',listen:true}}
+ const act={type:'shop',budget:r.budget,items:r.items},sum=`${r.budget!==null?`Budget ${money(r.budget)}`:'No budget yet'}${r.items.length?`, ${r.items.length} item${r.items.length>1?'s':''}: ${r.items.join(', ')}`:''}.`;
+ if(prev)return{tone:'p',text:`Start a new shopping trip? ${sum}`,sub:`Your current basket of ${SHOP.items.length} item${SHOP.items.length>1?'s':''} will be cleared.`,act,actLabel:'Start shopping'};
+ return Object.assign(startShop(act),{auto:true})}
+function startShop(act){const keepB=act.budget===null&&SHOP.started?num(SHOP.budget):null;
+ SHOP={budget:act.budget!==null?act.budget:(keepB||0),list:act.items.map(x=>{const p=parse(x);return{id:uid(),name:p.name,est:p.price}}),items:[],started:true};save('shop');
+ const b=num(SHOP.budget),n=SHOP.list.length,say=`Ready. ${b?`Your budget is ${money(b)}`:'No budget is set'}${n?` and you have ${n} item${n>1?'s':''} on your list`:''}. Tell me each item and its price as you pick it up, and I'll keep the total.`;
+ return{tone:'g',text:say,sub:n?'List: '+SHOP.list.map(l=>l.name).join(', '):'',go:'#shop',goLabel:'Go to my shopping',say}}
+
 function weekInfo(){const mk=today().slice(0,7),c=calc(mk),a=advice(c),d=new Date(),dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),daysLeft=dim-d.getDate()+1,win=Math.min(7,daysLeft),f=win/daysLeft,com=commitments(mk),commit=com.reduce((s,x)=>s+x.amt,0),avail=c.inc*(1-a.s)-c.out-commit;
  return{c,a,win,commit,avail,safe:Math.max(0,avail*f),catLeft:id=>{const x=S.exp.find(e=>e.id===id);return x&&num(x.limit)>0?num(x.limit)-(c.spent[id]||0)-com.filter(o=>o.cat===id).reduce((s,o)=>s+o.amt,0):null}}}
 function nextIncome(){const t=new Date(today()+'T00:00:00');let best=null;(S.rec||[]).filter(r=>r.type==='inc'&&num(r.amt)>0).forEach(r=>{for(let k=0;k<2;k++){const dd=new Date(t.getFullYear(),t.getMonth()+k,1),mk=dd.getFullYear()+'-'+pad(dd.getMonth()+1),ds=mk+'-'+pad(recDay(r,mk));if(ds>today()&&r.last!==mk){if(!best||ds<best.date)best={name:r.name,amt:num(r.amt),date:ds};break}}});
@@ -937,7 +967,7 @@ function nextIncome(){const t=new Date(today()+'T00:00:00');let best=null;(S.rec
 function guessCatStrict(q){const s=' '+q.toLowerCase()+' ';for(const [w,r] of CATKW)if(w.test(s)){const c=S.exp.find(x=>r.test(x.name));if(c)return c.id}
  const c=S.exp.find(x=>x.name.toLowerCase().split(/[^a-z]+/).some(wd=>wd.length>3&&s.includes(wd.replace(/s$/,''))));if(c)return c.id;
  if(/shoe|dress|shirt|jeans|pants|clothes|outfit/.test(s))return(S.exp.find(x=>/cloth/i.test(x.name))||{}).id||null;return null}
-function affordAns(q){const s=q.toLowerCase();let m=s.match(/\$\s*(\d+(?:[.,]\d{1,2})?)/),amt=m?num(m[1].replace(',','.')):null;if(amt===null){const p=parse(q);amt=p.price}
+function affordAns(q){q=spokenNum(q);const s=q.toLowerCase();let m=s.match(/\$\s*(\d+(?:[.,]\d{1,2})?)/),amt=m?num(m[1].replace(',','.')):null;if(amt===null){const p=parse(q);amt=p.price}
  if(!amt)return{tone:'p',text:'How much does it cost?',sub:'Try "Can I afford a $60 pair of shoes?"'};
  const W=weekInfo(),cid=guessCatStrict(q),cat=cid?S.exp.find(x=>x.id===cid):null,cl=cid?W.catLeft(cid):null;
  if(amt<=W.safe){if(cl!==null&&amt>cl)return{tone:'p',text:`Yes, but it's ${money(amt-Math.max(0,cl))} over your ${cat.name.toLowerCase()} budget this month.`,sub:`It would leave ${money(W.safe-amt)} for everything else in the next ${W.win} days.`};
@@ -948,6 +978,7 @@ function affordAns(q){const s=q.toLowerCase();let m=s.match(/\$\s*(\d+(?:[.,]\d{
 function leftAns(q){const W=weekInfo(),cid=guessCatStrict(q);if(cid){const cl=W.catLeft(cid),x=S.exp.find(e=>e.id===cid);if(cl!==null)return{tone:cl<0?'r':'g',text:cl<0?`You're ${money(-cl)} over your ${x.name.toLowerCase()} budget this month.`:`You have ${money(cl)} left for ${x.name.toLowerCase()} this month.`}}
  return{tone:W.avail<0?'r':'g',text:`You can safely spend ${money(W.safe)} in the next ${W.win} days.`,sub:W.commit>0?`${money(W.commit)} is set aside for bills and events coming up.`:''}}
 function intent(q){const s=' '+q.toLowerCase()+' ';
+ if(ASK.ctx==='shop'||(SHOPW.test(s)&&!/\b(spent|paid|bought|cost me|how much|afford|left)\b/.test(s)&&!parseDates(q).length))return shopAns(q);
  if(/\bhow much\b.*\b(left|spend|have|remaining)\b|\bwhat'?s left\b|\bwhat is left\b/.test(s)&&!/\$|\d/.test(s))return leftAns(q);
  if(/\b(afford|can i (buy|get|spend|pay)|should i (buy|get|spend)|is it ok(ay)? to (buy|spend))\b/.test(s))return affordAns(q);
  const spent=/\b(spent|spend|paid|bought|got paid|received|earned|salary|wages|remittance|sold)\b/.test(s);
@@ -965,25 +996,28 @@ async function askHandle(q,voice){q=String(q||'').trim();if(!q)return;ASK.q=q;le
  if(!a)a={tone:'p',text:"Sorry, I didn't catch that.",sub:'Try "I spent $10 on lunch", "Concert on Friday at 5", "Can I afford a $60 pair of shoes?" or "How much can I spend this week?"'};
  ASK.ans=a;renderAsk()}
 function doAsk(voice){const a=ASK.ans;if(!a||!a.act)return;let msg='';
+ if(a.act.type==='shop'){ASK.ans=startShop(a.act);ASK.q='';renderAsk();render();return}
  if(a.act.type==='entry'){const p=a.act.e,mk=p.date.slice(0,7);month(mk).entries.push({id:uid(),date:p.date,type:p.type,cat:p.cat,sub:p.sub||'',amt:p.amt,note:p.note,who:(S.members[0]||{id:'m1'}).id,ts:Date.now()});save('m-'+mk);msg=`Saved ${money(p.amt)} ${p.type==='inc'?'to':'on'} ${catName(p.cat)}.`}
  else{S.ev=(S.ev||[]).concat([a.act.ev]);save('settings');msg=`Added to your calendar. I'll remind you 2 days before, the day before and on the day.`}
  ASK.ans={tone:'g',text:msg};ASK.q='';renderAsk();render()}
 let askVoice=false;
-function renderAsk(){const sh=$('#askSheet');$('#askScrim').classList.toggle('hide',!ASK.open);sh.classList.toggle('hide',!ASK.open);if(!ASK.open)return;const a=ASK.ans;
- sh.innerHTML=`<div class="in"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">${svg('mic')}Ask Sereni</h3><button class="x" id="askClose" aria-label="Close">×</button></div>
- <p class="small muted" style="margin-top:6px">Say or type anything: "I spent $10 on lunch", "Concert on Friday at 5", "Can I afford a $60 pair of shoes?" or "How much can I spend this week?"</p>
+function renderAsk(){const sh=$('#askSheet');$('#askScrim').classList.toggle('hide',!ASK.open);sh.classList.toggle('hide',!ASK.open);sh.classList.toggle('talk',!!ASK.talk);if(!ASK.open)return;const a=ASK.ans;
+ sh.innerHTML=`<div class="in"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">${svg('mic')}${ASK.talk?'Talk to Sereni':'Ask Sereni'}</h3><button class="x" id="askClose" aria-label="Close">×</button></div>
+ <p class="small muted" style="margin-top:6px">Say or type anything: "I'm going shopping, my budget is 150, I need rice and milk", "I spent $10 on lunch", "Concert on Friday at 5", "Can I afford a $60 pair of shoes?" or "How much can I spend this week?"</p>
  ${hasVoice()?`<button class="mic ${listening?'on':''}" id="askMic">${listening?'Done':'Tap and speak'}</button><p class="small muted" style="text-align:center;margin:0">${listening?'Listening… take your time, then tap Done.':'Tap, speak, then tap Done when you\'ve finished.'}</p>`:''}
  <form id="askF" style="display:flex;gap:8px;margin-top:10px"><input id="askQ" value="${esc(ASK.q)}" placeholder="${hasVoice()?'or type here':'Type, or tap the mic on your keyboard'}" aria-label="Your question"><button class="btn dark" ${ASK.busy?'disabled':''}>${ASK.busy?'Thinking…':'Ask'}</button></form>
  <p class="small live" style="font-style:italic;min-height:1.2em;margin:.4em 0 0"></p>${voiceMsg?`<p class="small err">${esc(voiceMsg)}</p>`:''}
  ${a?`<div class="ans ans-${a.tone||'p'}" aria-live="polite"><p style="font-size:1.15em;font-weight:600;margin:0">${esc(a.text)}</p>${a.sub?`<p class="small" style="margin:.4em 0 0">${esc(a.sub)}</p>`:''}
- <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${a.act?`<button class="btn g" id="askDo">${esc(a.actLabel)}</button><button class="btn" id="askEdit">Change details</button>`:''}${canSpeak()?'<button class="btn" id="askSay">Read it to me</button>':''}</div></div>`:''}</div>`;
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${a.act?`<button class="btn g" id="askDo">${esc(a.actLabel)}</button>${a.act.type==='shop'?'':'<button class="btn" id="askEdit">Change details</button>'}`:''}${a.go?`<button class="btn g" id="askGo">${esc(a.goLabel)}</button>`:''}${canSpeak()?'<button class="btn" id="askSay">Read it to me</button>':''}</div></div>`:''}</div>`;
  $('#askClose').onclick=closeAsk;$('#askF').onsubmit=e=>{e.preventDefault();askVoice=false;askHandle($('#askQ').value,false)};
  const mc=$('#askMic');if(mc)mc.onclick=()=>{if(!listening){ASK.q='';ASK.ans=null}toggleMic(t=>{ASK.q=((ASK.q||'')+' '+t).trim();const i=$('#askQ');if(i)i.value=ASK.q},renderAsk,()=>{askVoice=true;if(ASK.q.trim())askHandle(ASK.q,true);else renderAsk()})};
- const d=$('#askDo');if(d)d.onclick=()=>doAsk(askVoice);const sy=$('#askSay');if(sy)sy.onclick=()=>speakBtn(sy,a.say||(a.text+' '+(a.sub||'')));
+ const d=$('#askDo');if(d)d.onclick=()=>doAsk(askVoice);const gg=$('#askGo');if(gg)gg.onclick=()=>{const g=a.go;closeAsk();location.hash=g;render()};const sy=$('#askSay');if(sy)sy.onclick=()=>speakBtn(sy,a.say||(a.text+' '+(a.sub||'')));
  const ed=$('#askEdit');if(ed)ed.onclick=()=>{const act=a.act;closeAsk();if(act.type==='entry'){VQ=act.e;vqText=ASK.q;location.hash='#log';render()}else{FOUND=[Object.assign({keep:true},act.ev)];location.hash='#cal';render()}}}
-function openAsk(){ASK.open=true;ASK.ans=null;ASK.q='';voiceMsg='';renderAsk();const q=$('#askQ');if(q&&!hasVoice())q.focus()}
-function closeAsk(){stopSpeak();if(listening)stopMic();ASK.open=false;renderAsk()}
-$('#askBtn').innerHTML=svg('mic',22)+'<span>Ask Sereni</span>';$('#askBtn').onclick=openAsk;$('#askScrim').onclick=closeAsk;
+function openAsk(talk){ASK.open=true;ASK.talk=talk===true;ASK.ctx=null;ASK.ans=null;ASK.q='';voiceMsg='';renderAsk();if(ASK.talk&&hasVoice()&&!listening){const mc=$('#askMic');if(mc)try{mc.click()}catch(e){}}const q=$('#askQ');if(q&&!hasVoice())q.focus()}
+function closeAsk(){stopSpeak();if(listening)stopMic();ASK.open=false;ASK.talk=false;ASK.ctx=null;renderAsk()}
+const wantTalk=()=>{try{return/[?&]talk\b/.test(location.search)||location.hash==='#talk'}catch(e){return false}};let talkBooted=false;
+function talkBoot(){if(talkBooted||!wantTalk())return;const mn=$('main');if(mn&&mn.classList.contains('hide'))return;talkBooted=true;try{if(location.hash==='#talk')history.replaceState(null,'',location.pathname+location.search)}catch(e){}setTimeout(()=>openAsk(true),250)}
+$('#askBtn').innerHTML=svg('mic',22)+'<span>Ask Sereni</span>';$('#askBtn').onclick=()=>openAsk();$('#askScrim').onclick=closeAsk;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&ASK.open)closeAsk()});
 
 
@@ -1370,7 +1404,7 @@ function vSetup(){const A=S.app;
  <div class="card"><h3>${svg('mic')}Read-aloud voice</h3><p class="small muted" style="margin-top:0">Choose the voice that reads answers to you. Voices come from your phone or computer, so the list is different on each device. Names marked Natural or Online usually sound the most lifelike.</p>
  <div class="f" style="align-items:end"><div><label for="vsel">Voice</label><select id="vsel" ${voiceList().length?'data-full="1"':''}><option value="">Automatic (best female voice on this device)</option>${TTS?['airy','buttery','glassy','rounded'].map(n=>`<option value="claude:${n}" ${A.voice==='claude:'+n?'selected':''}>Claude voice: ${n[0].toUpperCase()+n.slice(1)}</option>`).join(''):''}${voiceList().sort((a,b)=>vScore(b)-vScore(a)).map(v=>`<option value="dev:${esc(v.name)}" ${A.voice==='dev:'+v.name?'selected':''}>${esc(v.name)}${FEMALE.test(v.name)?' (female)':''}</option>`).join('')}</select></div><div><button class="btn" id="vtest" type="button">Read it to me</button></div></div></div>
  ${lockHtml()}
- <div class="card"><h3>${svg('sliders')}Tabs you use</h3><p class="small muted" style="margin-top:0">Untick anything you don't need and it disappears from the menu. Tick it again to bring it back.</p><div class="chips">${[...document.querySelectorAll('#tabs a')].filter(a=>!['#home','#setup'].includes(a.getAttribute('href'))).map(a=>{const k=a.getAttribute('href').slice(1);return`<label class="chip" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-tabk="${esc(k)}" ${(S.hideTabs||[]).includes(k)?'':'checked'}> ${esc(a.textContent.trim())}</label>`}).join('')}</div></div>
+ ${window.claude?'':`<div class="card"><h3>${svg('mic')}Talk to Sereni from your home screen</h3><p class="small muted" style="margin-top:0">Open straight onto the microphone without going through the app. Say things like "I'm going shopping, my budget is 150, I need rice, milk and bread".</p><p style="margin:.4em 0"><strong>Android:</strong> install the app, then press and hold the Sereni Ledger icon and tap <strong>Talk to Sereni</strong>. To keep it as its own button, drag Talk to Sereni onto your home screen.</p><p style="margin:.4em 0"><strong>iPhone:</strong> open the <strong>Shortcuts</strong> app, tap <strong>+</strong>, add the action <strong>Open URLs</strong> and paste the link below. Name it <strong>Talk to Sereni</strong>, then tap the share button and <strong>Add to Home Screen</strong>. You can also say "Hey Siri, Talk to Sereni". It opens in Safari, so sign in there once.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="talkUrl" readonly value="${esc(location.origin+location.pathname+'?talk=1')}" style="flex:1;min-width:220px"><button class="btn" id="talkCopy" type="button">Copy link</button><button class="btn g" id="talkTry" type="button">Try it now</button></div><p class="small muted" id="talkMsg"></p></div>`}<div class="card"><h3>${svg('sliders')}Tabs you use</h3><p class="small muted" style="margin-top:0">Untick anything you don't need and it disappears from the menu. Tick it again to bring it back.</p><div class="chips">${[...document.querySelectorAll('#tabs a')].filter(a=>!['#home','#setup'].includes(a.getAttribute('href'))).map(a=>{const k=a.getAttribute('href').slice(1);return`<label class="chip" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-tabk="${esc(k)}" ${(S.hideTabs||[]).includes(k)?'':'checked'}> ${esc(a.textContent.trim())}</label>`}).join('')}</div></div>
  <div class="card"><h3>Look and name</h3><div class="f"><div><label for="an">App name</label><input id="an" value="${esc(A.name)}"></div><div><label for="at">Tagline</label><input id="at" value="${esc(A.tag)}"></div>
  <div><label for="ac">Currency</label><select id="ac">${CURS.map(([c,s])=>`<option value="${c}" ${c===A.cur?'selected':''}>${s} ${c}</option>`).join('')}</select></div></div>
  <div class="f"><div><label for="cg">On track (green)</label><input type="color" id="cg" value="${esc(A.g)}"></div><div><label for="cr">Over budget (red)</label><input type="color" id="cr" value="${esc(A.r)}"></div><div><label for="cp">Advisor (purple)</label><input type="color" id="cp" value="${esc(A.p)}"></div><div><label for="cgold">Accent (gold)</label><input type="color" id="cgold" value="${esc(A.gold||'#d4af37')}"></div></div>
@@ -1384,7 +1418,7 @@ function vSetup(){const A=S.app;
  <div class="card"><h3>Privacy</h3><p class="small" style="margin:0">Read how your information is used and protected: <a href="privacy.html">Privacy policy</a>.</p></div>
  <p class="small muted" style="text-align:center">App version 14 Dec 2026 (update 16)</p>
  <div class="card"><h3>Start over</h3><p class="muted small">Clears every entry, budget amount, shopping trip, bill and calendar event, so you can start from zero. Your categories, subheadings and settings stay.</p><button class="btn r" id="wipe">Start over from zero</button> <span id="wipeQ" class="hide">Are you sure? <button class="btn sm r" id="wipeY">Yes, delete</button> <button class="btn sm" id="wipeN">Cancel</button></span></div>`;
- const V=$('#v-setup'),up=()=>{save('settings');paint()};V.querySelectorAll('[data-tabk]').forEach(c=>c.onchange=()=>{const k=c.dataset.tabk;S.hideTabs=(S.hideTabs||[]).filter(x=>x!==k);if(!c.checked)S.hideTabs.push(k);up()});const rb=$('#restoreCats');if(rb)rb.onclick=()=>{let n=0;EXP.forEach((e,i)=>{if(!S.exp.some(x=>x.name.toLowerCase()===e[0].toLowerCase())){S.exp.push({id:'e'+uid(),name:e[0],limit:0,ess:!!e[2]});n++}});up();vSetup();const m=$('#restoreMsg');if(m)m.textContent=n?`Added back ${n} categor${n>1?'ies':'y'}.`:'All the original categories are already there.'};bindUpsell();bindFam();$('#vsel').onchange=e=>{A.voice=e.target.value;up()};$('#vtest').onclick=()=>speakBtn($('#vtest'),'Hi! This is how I will sound when I read your answers to you.');bindLock();bindInstall();
+ const V=$('#v-setup'),up=()=>{save('settings');paint()};V.querySelectorAll('[data-tabk]').forEach(c=>c.onchange=()=>{const k=c.dataset.tabk;S.hideTabs=(S.hideTabs||[]).filter(x=>x!==k);if(!c.checked)S.hideTabs.push(k);up()});const rb=$('#restoreCats');if(rb)rb.onclick=()=>{let n=0;EXP.forEach((e,i)=>{if(!S.exp.some(x=>x.name.toLowerCase()===e[0].toLowerCase())){S.exp.push({id:'e'+uid(),name:e[0],limit:0,ess:!!e[2]});n++}});up();vSetup();const m=$('#restoreMsg');if(m)m.textContent=n?`Added back ${n} categor${n>1?'ies':'y'}.`:'All the original categories are already there.'};bindUpsell();bindFam();const tc=$('#talkCopy');if(tc)tc.onclick=()=>{const u=$('#talkUrl').value;navigator.clipboard.writeText(u).then(()=>$('#talkMsg').textContent='Copied.',()=>{$('#talkUrl').select();$('#talkMsg').textContent='Copy is blocked here, so press and hold the link to copy it.'})};const tt=$('#talkTry');if(tt)tt.onclick=()=>openAsk(true);$('#vsel').onchange=e=>{A.voice=e.target.value;up()};$('#vtest').onclick=()=>speakBtn($('#vtest'),'Hi! This is how I will sound when I read your answers to you.');bindLock();bindInstall();
  V.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;up();vSetup()});
  V.querySelectorAll('[data-mem]').forEach(i=>i.onchange=()=>{S.members.find(m=>m.id===i.dataset.mem).name=i.value.trim()||'Member';up()});
  V.querySelectorAll('[data-mdel]').forEach(b=>b.onclick=()=>{if(S.members.length<2)return;S.members=S.members.filter(m=>m.id!==b.dataset.mdel);up();vSetup()});
@@ -1409,7 +1443,7 @@ function paint(){try{bizNav()}catch(e){}if(!S.sample&&!S.z2){S.z2=true;if(S.exp.
  $('#sampleBar').classList.toggle('hide',!S.sample)}
 const VIEWS={docs:vDocs,goals:vGoals,biz:vBiz,tax:vTax,stmt:vStmt,cal:vCal,compare:vCompare,home:vHome,budget:vBudget,log:vLog,advisor:vAdvisor,shop:vShop,week:vWeek,setup:vSetup};
 function bizNav(){document.querySelectorAll('#tabs a').forEach(a=>{const k=a.getAttribute('href').slice(1);if(k!=='biz')a.classList.toggle('hide',(S.hideTabs||[]).includes(k))});const bl=document.querySelector('#tabs a[href="#biz"]');if(bl)bl.classList.toggle('hide',!(curPlan()==='business'||inTrial())||(S.hideTabs||[]).includes('biz'))}
-function render(){bizNav();if(speaking&&!ASK.open)stopSpeak();paint();runRecurring();const v=(location.hash||'#home').slice(1),k=VIEWS[v]?v:'home';
+function render(){setTimeout(talkBoot,0);bizNav();if(speaking&&!ASK.open)stopSpeak();paint();runRecurring();const v=(location.hash||'#home').slice(1),k=VIEWS[v]?v:'home';
  document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('hide',s.id!=='v-'+k));
  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+k));
  $('#monthbar').classList.toggle('hide',['shop','week','setup','compare','cal','stmt','tax','docs','goals','biz'].includes(k));$('#mLabel').textContent=mLabel(view);VIEWS[k]()}
