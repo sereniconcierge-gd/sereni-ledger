@@ -192,6 +192,9 @@ nav a.on{background:#fff;color:#0b0b0b}nav a[href="#advisor"].on{background:var(
 .found{display:grid;grid-template-columns:auto minmax(0,2fr) minmax(0,1.3fr) minmax(0,1fr);gap:8px;align-items:center;padding:10px;border-radius:16px;background:var(--card);margin-bottom:8px}
 @media(max-width:600px){.found{grid-template-columns:1fr 1fr}.found label,.found input[data-ff=title]{grid-column:1/-1}}
 .rem{padding:6px 0}
+.lockscr{position:fixed;inset:0;z-index:100;background:radial-gradient(120% 120% at 50% 0,#33280a 0,#0b0b0b 60%);display:grid;place-items:center;padding:20px;color:#fff;text-align:center}
+.lockin{max-width:320px;width:100%}.pdots{display:flex;gap:14px;justify-content:center}.pdots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--gold)}.pdots i.on{background:var(--gold)}
+.pkeys{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:8px}.lockin h2::after{display:none}.pkeys button{height:64px;border-radius:20px;border:1.5px solid rgba(212,175,55,.5);background:rgba(212,175,55,.08);color:#fff;font:600 1.5em Figtree,sans-serif;cursor:pointer}.pkeys button:active{background:rgba(212,175,55,.3)}
 .stmt{background:var(--card);border:1.5px solid var(--line);border-radius:24px;padding:clamp(18px,4vw,34px)}
 .stmt table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.stmt th,.stmt td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}.stmt th{font-size:.8em;color:var(--mute);font-weight:600}.stmt td.n,.stmt th.n{text-align:end;white-space:nowrap}
 .stmt h3{margin:1.4em 0 .4em}.sthead{display:flex;gap:14px;align-items:center;border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:16px}
@@ -321,7 +324,7 @@ function renderPay(){const a=access();$('#payMsg').textContent=a.plan?'You alrea
 function showGate(which){$('#gate').classList.remove('hide');$('main').classList.add('hide');$('#tabs').classList.add('hide');
  $('#g-land').classList.toggle('hide',which!=='land');$('#g-pay').classList.toggle('hide',which!=='pay');$('#signOut').classList.toggle('hide',!user);paint();if(which==='pay')renderPay()}
 function route(){$('#signOut').classList.toggle('hide',!user);if(LIVE&&!user)return showGate('land');const a=access();if(!a.ok)return showGate('pay');
- $('#gate').classList.add('hide');$('main').classList.remove('hide');$('#tabs').classList.remove('hide');if(a.plan&&S.mode!==a.plan){S.mode=a.plan;save('settings')}render()}
+ $('#gate').classList.add('hide');$('main').classList.remove('hide');$('#tabs').classList.remove('hide');if(!route.done){route.done=true;showLock()}if(a.plan&&S.mode!==a.plan){S.mode=a.plan;save('settings')}render()}
 function planStatus(seg){const a=access();return `<p style="margin-top:0"><strong>${a.plan?(a.plan==='family'?'Family · US$15/month':'Personal · US$5/month')+' (active)':a.trial?'Free trial: '+a.trial+' day'+(a.trial>1?'s':'')+' left':'No active plan'}</strong></p>
  ${a.trial?`<p class="small muted">During your trial you can try both modes:</p>${seg}<br><br>`:''}<button class="btn sm" id="chPlan">${a.plan?'Change plan':'Choose a plan now'}</button>`}
 
@@ -529,8 +532,15 @@ async function readPhoto(file){if(!file)return;$('#phMsg').textContent='Reading 
 let AI=null,TTS=null;
 let speaking=false,spBtn=null;
 function speakDone(){speaking=false;if(spBtn){spBtn.textContent='Read it to me';spBtn=null}}
-function webSpeak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.onend=u.onerror=speakDone;speechSynthesis.speak(u)}catch(e){speakDone()}}
-function speak(t){t=String(t||'').slice(0,1900);if(!t)return;speaking=true;if(TTS){TTS.speak(t).then(speakDone,()=>{if(speaking)webSpeak(t)});return}webSpeak(t)}
+const FEMALE=/(aria|jenny|sonia|libby|natasha|clara|emma|ava|michelle|samantha|karen|moira|tessa|serena|victoria|allison|susan|zira|hazel|catherine|female|woman|google us english|google uk english female)/i;
+const voiceList=()=>{try{return speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang))}catch(e){return[]}};
+const vScore=v=>(FEMALE.test(v.name)?10:0)+(/natural|neural|online|premium|enhanced|google/i.test(v.name)?5:0)+(/en-(gb|us)/i.test(v.lang)?1:0);
+const bestVoice=()=>voiceList().sort((a,b)=>vScore(b)-vScore(a))[0]||null;
+function devVoice(){const want=(S.app.voice||'').startsWith('dev:')?S.app.voice.slice(4):'';return(want&&voiceList().find(v=>v.name===want))||bestVoice()}
+try{speechSynthesis.onvoiceschanged=()=>{if(location.hash==='#setup'&&$('#vsel')&&!$('#vsel').dataset.full)vSetup()}}catch(e){}
+function webSpeak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t),v=devVoice();if(v){u.voice=v;u.lang=v.lang}u.rate=.97;u.pitch=1.05;u.onend=u.onerror=speakDone;speechSynthesis.speak(u)}catch(e){speakDone()}}
+function speak(t){t=String(t||'').slice(0,1900);if(!t)return;speaking=true;const pv=S.app.voice||'';const b=bestVoice();
+ if(TTS&&(pv.startsWith('claude:')||(!pv&&!(b&&FEMALE.test(b.name))))){TTS.speak(t,pv.startsWith('claude:')?{voice:pv.slice(7)}:undefined).then(speakDone,()=>{if(speaking)webSpeak(t)});return}webSpeak(t)}
 function stopSpeak(){const was=speaking;speaking=false;try{TTS&&TTS.stop()}catch(e){}try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}if(was||spBtn)speakDone()}
 function speakBtn(btn,text){if(speaking&&spBtn===btn){stopSpeak();return}stopSpeak();spBtn=btn;btn.textContent='Stop reading';speak(text)}
 const canSpeak=()=>!!(TTS||window.speechSynthesis);
@@ -946,12 +956,40 @@ function vStmt(){const d=stData(),canPrint=!window.claude;
   $('#smsg').textContent=await saveAny(`statement-${d.a}-to-${d.b}.csv`,rows.map(r=>r.map(q).join(',')).join('\r\n'),'text/csv')};
  const need=d.mks.filter(m=>!M[m]||!M[m].loaded);if(need.length)Promise.all(need.map(m=>loadMonth(m))).then(()=>{if(location.hash==='#stmt'&&need.some(m=>M[m]&&M[m].loaded))vStmt()})}
 
+
+/* ---------- APP LOCK (PIN on this device) ---------- */
+const PINK='sereniLedger.pin',hashPin=async s=>{const t='sereni-ledger:'+s;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let x=5381;for(const c of t)x=((x<<5)+x+c.charCodeAt(0))|0;return'h'+(x>>>0).toString(16)}};
+const pinKey=()=>PINK+(user?'.'+user.uid:'');
+const getPin=()=>{try{return localStorage.getItem(pinKey())}catch(e){return null}};
+let lockMsg='',hiddenAt=0,pinEntry='';
+function showLock(){if(!getPin()||$('#lockScr'))return;pinEntry='';const d=document.createElement('div');d.id='lockScr';d.className='lockscr';document.body.appendChild(d);drawLock()}
+function drawLock(){const d=$('#lockScr');if(!d)return;d.innerHTML=`<div class="lockin"><div class="logo" style="margin:0 auto 14px;width:64px;height:64px;font-size:28px">S</div><h2 style="color:var(--gold2);margin-bottom:6px">Enter your PIN</h2><p style="color:#cfcfcf;margin:0 0 18px">${esc(S.app.name)} is locked.</p>
+ <div class="pdots">${[0,1,2,3].map(i=>`<i class="${i<pinEntry.length?'on':''}"></i>`).join('')}</div><p class="err" style="min-height:1.4em;color:#ff8a98">${esc(lockMsg)}</p>
+ <div class="pkeys">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button data-k="${k}" aria-label="${k==='⌫'?'Delete':k}">${k}</button>`).join('')}</div>
+ <button class="x" id="pforgot" style="color:#cfcfcf;margin-top:14px;font-size:.95em;text-decoration:underline">Forgot PIN?</button></div>`;
+ d.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>pinKeyPress(b.dataset.k));
+ $('#pforgot').onclick=()=>{if(LIVE&&auth){lockMsg='';try{localStorage.removeItem(pinKey())}catch(e){}auth.signOut();d.remove()}else{lockMsg='Without an account, the PIN can only be reset by clearing this app\'s data in your browser settings.';drawLock()}}}
+async function pinKeyPress(k){if(k==='⌫'){pinEntry=pinEntry.slice(0,-1);return drawLock()}if(pinEntry.length>=4)return;pinEntry+=k;lockMsg='';drawLock();
+ if(pinEntry.length===4){if(await hashPin(pinEntry)===getPin()){const d=$('#lockScr');if(d)d.remove();pinEntry=''}else{lockMsg='Wrong PIN. Try again.';pinEntry='';setTimeout(drawLock,250)}}}
+addEventListener('keydown',e=>{if($('#lockScr')&&/^[0-9]$|^Backspace$/.test(e.key))pinKeyPress(e.key==='Backspace'?'⌫':e.key)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>120000)showLock()});
+function lockHtml(){const has=!!getPin();return`<div class="card"><h3>${svg('shield')}App lock</h3><p class="small muted" style="margin-top:0">${LIVE?'Your account already keeps your information private to you. A PIN adds a lock on this device, so nobody who picks up your phone can open the app.':'Set a 4-digit PIN so nobody who picks up this device can open the app.'} The app locks when you open it, and after 2 minutes away.</p>
+ ${has?`<div class="f" style="max-width:420px;align-items:end"><div><label for="pold">Current PIN</label><input id="pold" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div><div><button class="btn r" id="prem" type="button">Remove PIN</button></div></div>`:''}
+ <div class="f" style="max-width:520px;align-items:end"><div><label for="pnew">${has?'New PIN':'Choose a 4-digit PIN'}</label><input id="pnew" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></div><div><label for="pnew2">Type it again</label><input id="pnew2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></div><div><button class="btn dark" id="pset" type="button">${has?'Change PIN':'Turn on lock'}</button></div></div><p class="small" id="pmsg" aria-live="polite"></p></div>`}
+function bindLock(){const m=t=>{const x=$('#pmsg');if(x)x.textContent=t};
+ $('#pset').onclick=async()=>{const n=$('#pnew').value,n2=$('#pnew2').value;if(!/^\d{4}$/.test(n))return m('The PIN must be 4 numbers.');if(n!==n2)return m('The two PINs do not match.');
+  if(getPin()&&await hashPin(($('#pold')||{}).value||'')!==getPin())return m('Your current PIN is not right.');try{localStorage.setItem(pinKey(),await hashPin(n))}catch(e){return m('Could not save the PIN on this device.')}vSetup();m('App lock is on. Keep your PIN somewhere safe.')};
+ const r=$('#prem');if(r)r.onclick=async()=>{if(await hashPin($('#pold').value||'')!==getPin())return m('Your current PIN is not right.');try{localStorage.removeItem(pinKey())}catch(e){}vSetup();m('App lock is off.')}}
+
 /* ---------- EDIT & SETTINGS ---------- */
 function vSetup(){const A=S.app;
  $('#v-setup').innerHTML=`<h2>Edit &amp; settings</h2><p class="muted">Change anything here yourself. Changes save as you go.</p>${installHtml()}
  <div class="card"><h3>Plan</h3>${(()=>{const seg=`<div class="seg"><button data-mode="personal" class="${S.mode==='personal'?'on':''}">Personal</button><button data-mode="family" class="${S.mode==='family'?'on':''}">Family</button></div>`;
  return LIVE?planStatus(seg):seg+'<p class="muted small">Demo mode: sign-up and payments switch on once the settings at the top of the file are filled in.</p>'})()}
  ${S.mode==='family'?`<h3 style="margin-top:14px">Family members</h3>${S.members.map(m=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><input data-mem="${esc(m.id)}" value="${esc(m.name)}" aria-label="Member name"><button class="x" data-mdel="${esc(m.id)}" aria-label="Remove member">×</button></div>`).join('')}<button class="btn sm" id="addMem" style="margin-top:8px">+ Add family member</button>`:''}</div>
+ <div class="card"><h3>${svg('mic')}Read-aloud voice</h3><p class="small muted" style="margin-top:0">Choose the voice that reads answers to you. Voices come from your phone or computer, so the list is different on each device. Names marked Natural or Online usually sound the most lifelike.</p>
+ <div class="f" style="align-items:end"><div><label for="vsel">Voice</label><select id="vsel" ${voiceList().length?'data-full="1"':''}><option value="">Automatic (best female voice on this device)</option>${TTS?['airy','buttery','glassy','rounded'].map(n=>`<option value="claude:${n}" ${A.voice==='claude:'+n?'selected':''}>Claude voice: ${n[0].toUpperCase()+n.slice(1)}</option>`).join(''):''}${voiceList().sort((a,b)=>vScore(b)-vScore(a)).map(v=>`<option value="dev:${esc(v.name)}" ${A.voice==='dev:'+v.name?'selected':''}>${esc(v.name)}${FEMALE.test(v.name)?' (female)':''}</option>`).join('')}</select></div><div><button class="btn" id="vtest" type="button">Read it to me</button></div></div></div>
+ ${lockHtml()}
  <div class="card"><h3>Look and name</h3><div class="f"><div><label for="an">App name</label><input id="an" value="${esc(A.name)}"></div><div><label for="at">Tagline</label><input id="at" value="${esc(A.tag)}"></div>
  <div><label for="ac">Currency</label><select id="ac">${CURS.map(([c,s])=>`<option value="${c}" ${c===A.cur?'selected':''}>${s} ${c}</option>`).join('')}</select></div></div>
  <div class="f"><div><label for="cg">On track (green)</label><input type="color" id="cg" value="${esc(A.g)}"></div><div><label for="cr">Over budget (red)</label><input type="color" id="cr" value="${esc(A.r)}"></div><div><label for="cp">Advisor (purple)</label><input type="color" id="cp" value="${esc(A.p)}"></div><div><label for="cgold">Accent (gold)</label><input type="color" id="cgold" value="${esc(A.gold||'#d4af37')}"></div></div>
@@ -963,9 +1001,9 @@ function vSetup(){const A=S.app;
  <div class="card"><h3>Income categories</h3>${S.inc.map(x=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><input data-in="${esc(x.id)}" value="${esc(x.name)}" aria-label="Income category name"><button class="x" data-id="${esc(x.id)}" aria-label="Delete category">×</button></div>`).join('')}
  <button class="btn sm" id="addI" style="margin-top:8px">+ Add income category</button></div>
  <div class="card"><h3>Privacy</h3><p class="small" style="margin:0">Read how your information is used and protected: <a href="privacy.html">Privacy policy</a>.</p></div>
- <p class="small muted" style="text-align:center">App version 14 Dec 2026 (update 6)</p>
+ <p class="small muted" style="text-align:center">App version 14 Dec 2026 (update 7)</p>
  <div class="card"><h3>Start over</h3><p class="muted small">Clears every entry, budget amount, shopping trip, bill and calendar event, so you can start from zero. Your categories, subheadings and settings stay.</p><button class="btn r" id="wipe">Start over from zero</button> <span id="wipeQ" class="hide">Are you sure? <button class="btn sm r" id="wipeY">Yes, delete</button> <button class="btn sm" id="wipeN">Cancel</button></span></div>`;
- const V=$('#v-setup'),up=()=>{save('settings');paint()};bindInstall();
+ const V=$('#v-setup'),up=()=>{save('settings');paint()};$('#vsel').onchange=e=>{A.voice=e.target.value;up()};$('#vtest').onclick=()=>speakBtn($('#vtest'),'Hi! This is how I will sound when I read your answers to you.');bindLock();bindInstall();
  V.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;up();vSetup()});
  V.querySelectorAll('[data-mem]').forEach(i=>i.onchange=()=>{S.members.find(m=>m.id===i.dataset.mem).name=i.value.trim()||'Member';up()});
  V.querySelectorAll('[data-mdel]').forEach(b=>b.onclick=()=>{if(S.members.length<2)return;S.members=S.members.filter(m=>m.id!==b.dataset.mdel);up();vSetup()});
