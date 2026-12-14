@@ -14,6 +14,7 @@ window.SBL_CONFIG = {
   firebase: { apiKey: "", authDomain: "", projectId: "", appId: "" },
   paypalClientId: "",
   plans: { personal: "", family: "" },   // PayPal plan IDs, start with P-
+  wipay: { personal: "", family: "" },   // WiPay card payment links (add later)
   trialDays: 7,                            // free days before paying; 0 = no trial
   supportEmail: "sereni-concierge@outlook.com"
 };
@@ -132,7 +133,7 @@ input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--ink)}input[ty
  </div>
  <div id="g-pay" class="hide"><div class="wrap" style="padding-top:26px"><h2>Choose your plan</h2><p id="payMsg" class="muted"></p>
   <div class="price" id="payCards"></div><p id="ppMsg" class="small" aria-live="polite"></p><p><button class="btn hide" id="backApp">Back to the app</button></p>
-  <p class="small muted">Payments are handled securely by PayPal. You can pay with a PayPal account or a card. Cancel any time from your PayPal account.</p></div></div>
+  <p class="small muted">Payments are handled securely by PayPal or WiPay. We never see your card details. Cancel any time.</p></div></div>
  <div class="wrap gfoot">© <span id="yr"></span> Sereni Budget Ledger &amp; Daily Planner · <a href="privacy.html">Privacy policy</a> · Questions? <span id="supMail"></span></div>
 </section>
 <main class="wrap">
@@ -192,6 +193,8 @@ nav a.on{background:#fff;color:#0b0b0b}nav a[href="#advisor"].on{background:var(
 .found{display:grid;grid-template-columns:auto minmax(0,2fr) minmax(0,1.3fr) minmax(0,1fr);gap:8px;align-items:center;padding:10px;border-radius:16px;background:var(--card);margin-bottom:8px}
 @media(max-width:600px){.found{grid-template-columns:1fr 1fr}.found label,.found input[data-ff=title]{grid-column:1/-1}}
 .rem{padding:6px 0}
+.pcard.pick{border-color:var(--gold)}.gfoot a{color:inherit}
+.paybox{border-top:1px dashed var(--line);padding-top:12px;margin-top:12px}.payph{border:1.5px dashed var(--gold);border-radius:14px;padding:12px;font-size:.88em;color:var(--mute);text-align:center}
 .lockscr{position:fixed;inset:0;z-index:100;background:radial-gradient(120% 120% at 50% 0,#33280a 0,#0b0b0b 60%);display:grid;place-items:center;padding:20px;color:#fff;text-align:center}
 .lockin{max-width:320px;width:100%}.pdots{display:flex;gap:14px;justify-content:center}.pdots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--gold)}.pdots i.on{background:var(--gold)}
 .pkeys{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:8px}.lockin h2::after{display:none}.pkeys button{height:64px;border-radius:20px;border:1.5px solid rgba(212,175,55,.5);background:rgba(212,175,55,.08);color:#fff;font:600 1.5em Figtree,sans-serif;cursor:pointer}.pkeys button:active{background:rgba(212,175,55,.3)}
@@ -309,11 +312,11 @@ if(LIVE){try{firebase.initializeApp(CFG.firebase);auth=firebase.auth();fs=fireba
   ready=true;route()})}catch(e){console.error(e)}}
 const PLANS=[['personal','Personal',5,['One person','All budget tools','Voice shopping assistant','Income Gap Advisor and weekly report']],['family','Family',15,['Your whole household','Everything in Personal','Add family members','See who spent what']]];
 function planCards(pay){return PLANS.map(([k,n,p,f])=>`<div class="pcard ${k==='family'?'pick':''}"><h3>${n}</h3><div class="amt">US$${p}<span style="font-size:.4em;font-weight:600"> /month</span></div><ul>${f.map(x=>`<li>${x}</li>`).join('')}</ul>
- ${pay?`<div id="pp-${k}"></div>`:`<a class="btn dark" href="#join" data-join style="text-decoration:none;display:inline-flex;align-items:center">${num(CFG.trialDays)>0?'Start '+num(CFG.trialDays)+'-day free trial':'Get started'}</a>`}</div>`).join('')}
+ ${pay?`<div class="paybox"><div class="small" style="font-weight:700;margin-bottom:6px">Pay with PayPal</div><div id="pp-${k}">${CFG.paypalClientId&&CFG.plans[k]?'':'<div class="payph">The PayPal button appears here once PayPal is connected.</div>'}</div></div><div class="paybox"><div class="small" style="font-weight:700;margin-bottom:6px">Pay by debit or credit card</div>${CFG.wipay&&/^https:\/\//.test(CFG.wipay[k]||'')?`<a class="btn dark" style="display:flex;justify-content:center;text-decoration:none" href="${esc(CFG.wipay[k])}" target="_blank" rel="noopener">Pay US$${p}/month by card</a><p class="small muted" style="margin:6px 0 0">Your plan is switched on as soon as your payment is confirmed.</p>`:'<div class="payph">Card payments (WiPay) are coming soon. You can already pay with most cards through PayPal.</div>'}</div>`:`<a class="btn dark" href="#join" data-join style="text-decoration:none;display:inline-flex;align-items:center">${num(CFG.trialDays)>0?'Start '+num(CFG.trialDays)+'-day free trial':'Get started'}</a>`}</div>`).join('')}
 let ppLoaded=false;
 function renderPay(){const a=access();$('#payMsg').textContent=a.plan?'You already have an active plan. To switch, cancel it first in your PayPal account (under automatic payments), then choose the new plan here.':a.trial?`You have ${a.trial} free day${a.trial>1?'s':''} left. Choose a plan now or any time before your trial ends.`:(num(CFG.trialDays)>0?'Your free trial has ended. ':'')+'Choose a plan to keep using the app.';
  $('#backApp').classList.toggle('hide',!a.ok);$('#payCards').innerHTML=planCards(true);
- if(!CFG.paypalClientId||!CFG.plans.personal||!CFG.plans.family){$('#ppMsg').textContent='Payments are not switched on yet: the PayPal details are missing from the settings at the top of the file.';return}
+ if(!CFG.paypalClientId||!CFG.plans.personal||!CFG.plans.family){$('#ppMsg').textContent=LIVE?'Payments are not switched on yet.':'Preview: this is the page customers see when their free trial ends.';return}
  const go=()=>['personal','family'].forEach(k=>{try{paypal.Buttons({style:{shape:'pill',color:'black',label:'subscribe'},
   createSubscription:(d,act)=>act.subscription.create({plan_id:CFG.plans[k],custom_id:user?user.uid:''}),
   onApprove:async d=>{const sub={status:'ACTIVE',plan:k,id:d.subscriptionID,since:Date.now()};try{await udoc.set({sub},{merge:true})}catch(e){}
@@ -322,10 +325,10 @@ function renderPay(){const a=access();$('#payMsg').textContent=a.plan?'You alrea
  if(window.paypal)return go();if(ppLoaded)return;ppLoaded=true;const s=document.createElement('script');
  s.src='https://www.paypal.com/sdk/js?client-id='+encodeURIComponent(CFG.paypalClientId)+'&vault=true&intent=subscription';s.onload=go;
  s.onerror=()=>{ppLoaded=false;$('#ppMsg').textContent='Could not load PayPal. Check your connection and try again.'};document.head.appendChild(s)}
-function showGate(which){$('#gate').classList.remove('hide');$('main').classList.add('hide');$('#tabs').classList.add('hide');
+function showGate(which){$('#gate').classList.remove('hide');$('#askBtn').classList.add('hide');$('main').classList.add('hide');$('#tabs').classList.add('hide');
  $('#g-land').classList.toggle('hide',which!=='land');$('#g-pay').classList.toggle('hide',which!=='pay');$('#signOut').classList.toggle('hide',!user);paint();if(which==='pay')renderPay()}
 function route(){$('#signOut').classList.toggle('hide',!user);if(LIVE&&!user)return showGate('land');const a=access();if(!a.ok)return showGate('pay');
- $('#gate').classList.add('hide');$('main').classList.remove('hide');$('#tabs').classList.remove('hide');if(!route.done){route.done=true;showLock()}if(a.plan&&S.mode!==a.plan){S.mode=a.plan;save('settings')}render()}
+ $('#gate').classList.add('hide');$('#askBtn').classList.remove('hide');$('main').classList.remove('hide');$('#tabs').classList.remove('hide');if(!route.done){route.done=true;showLock()}if(a.plan&&S.mode!==a.plan){S.mode=a.plan;save('settings')}render()}
 function planStatus(seg){const a=access();return `<p style="margin-top:0"><strong>${a.plan?(a.plan==='family'?'Family · US$15/month':'Personal · US$5/month')+' (active)':a.trial?'Free trial: '+a.trial+' day'+(a.trial>1?'s':'')+' left':'No active plan'}</strong></p>
  ${a.trial?`<p class="small muted">During your trial you can try both modes:</p>${seg}<br><br>`:''}<button class="btn sm" id="chPlan">${a.plan?'Change plan':'Choose a plan now'}</button>`}
 
@@ -993,7 +996,7 @@ function bindLock(){const m=t=>{const x=$('#pmsg');if(x)x.textContent=t};
 function vSetup(){const A=S.app;
  $('#v-setup').innerHTML=`<h2>Edit &amp; settings</h2><p class="muted">Change anything here yourself. Changes save as you go.</p>${installHtml()}
  <div class="card"><h3>Plan</h3>${(()=>{const seg=`<div class="seg"><button data-mode="personal" class="${S.mode==='personal'?'on':''}">Personal</button><button data-mode="family" class="${S.mode==='family'?'on':''}">Family</button></div>`;
- return LIVE?planStatus(seg):seg+'<p class="muted small">Demo mode: sign-up and payments switch on once the settings at the top of the file are filled in.</p>'})()}
+ return LIVE?planStatus(seg):seg+'<p class="muted small">Demo mode: sign-up and payments switch on once the settings at the top of the file are filled in.</p><button class="btn sm" id="chPlan">See the payment page</button>'})()}
  ${S.mode==='family'?`<h3 style="margin-top:14px">Family members</h3>${S.members.map(m=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><input data-mem="${esc(m.id)}" value="${esc(m.name)}" aria-label="Member name"><button class="x" data-mdel="${esc(m.id)}" aria-label="Remove member">×</button></div>`).join('')}<button class="btn sm" id="addMem" style="margin-top:8px">+ Add family member</button>`:''}</div>
  <div class="card"><h3>${svg('mic')}Read-aloud voice</h3><p class="small muted" style="margin-top:0">Choose the voice that reads answers to you. Voices come from your phone or computer, so the list is different on each device. Names marked Natural or Online usually sound the most lifelike.</p>
  <div class="f" style="align-items:end"><div><label for="vsel">Voice</label><select id="vsel" ${voiceList().length?'data-full="1"':''}><option value="">Automatic (best female voice on this device)</option>${TTS?['airy','buttery','glassy','rounded'].map(n=>`<option value="claude:${n}" ${A.voice==='claude:'+n?'selected':''}>Claude voice: ${n[0].toUpperCase()+n.slice(1)}</option>`).join(''):''}${voiceList().sort((a,b)=>vScore(b)-vScore(a)).map(v=>`<option value="dev:${esc(v.name)}" ${A.voice==='dev:'+v.name?'selected':''}>${esc(v.name)}${FEMALE.test(v.name)?' (female)':''}</option>`).join('')}</select></div><div><button class="btn" id="vtest" type="button">Read it to me</button></div></div></div>
@@ -1009,7 +1012,7 @@ function vSetup(){const A=S.app;
  <div class="card"><h3>Income categories</h3>${S.inc.map(x=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><input data-in="${esc(x.id)}" value="${esc(x.name)}" aria-label="Income category name"><button class="x" data-id="${esc(x.id)}" aria-label="Delete category">×</button></div>`).join('')}
  <button class="btn sm" id="addI" style="margin-top:8px">+ Add income category</button></div>
  <div class="card"><h3>Privacy</h3><p class="small" style="margin:0">Read how your information is used and protected: <a href="privacy.html">Privacy policy</a>.</p></div>
- <p class="small muted" style="text-align:center">App version 14 Dec 2026 (update 9)</p>
+ <p class="small muted" style="text-align:center">App version 14 Dec 2026 (update 10)</p>
  <div class="card"><h3>Start over</h3><p class="muted small">Clears every entry, budget amount, shopping trip, bill and calendar event, so you can start from zero. Your categories, subheadings and settings stay.</p><button class="btn r" id="wipe">Start over from zero</button> <span id="wipeQ" class="hide">Are you sure? <button class="btn sm r" id="wipeY">Yes, delete</button> <button class="btn sm" id="wipeN">Cancel</button></span></div>`;
  const V=$('#v-setup'),up=()=>{save('settings');paint()};$('#vsel').onchange=e=>{A.voice=e.target.value;up()};$('#vtest').onclick=()=>speakBtn($('#vtest'),'Hi! This is how I will sound when I read your answers to you.');bindLock();bindInstall();
  V.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;up();vSetup()});
