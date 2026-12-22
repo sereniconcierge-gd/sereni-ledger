@@ -1014,16 +1014,32 @@ let vTarget=null,vRender=()=>{},voiceMsg='';
 const hasVoice=()=>!!(dict||window.SpeechRecognition||window.webkitSpeechRecognition);
 const showLive=t=>document.querySelectorAll('.live').forEach(l=>l.textContent=t);
 let vDone=null;
-function toggleMic(target,rer,onDone){if(listening){const d=vDone;vDone=null;stopMic();rer();if(d)setTimeout(d,700);return}
- vTarget=target;vRender=rer;vDone=onDone||null;voiceMsg='';
- if(dict){listening=true;rer();dict.start().catch(err=>{listening=false;voiceMsg=err&&err.code==='not_granted'?'The microphone is turned off for this page. Use the microphone on your phone keyboard instead.':'The microphone could not start here. Tap the typing box and use the microphone on your phone keyboard instead.';vRender()});return}
- const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){voiceMsg='Voice is not available in this browser. Use the microphone on your phone keyboard instead.';rer();return}
- rec=new SR();rec.continuous=true;rec.interimResults=true;
- rec.onresult=e=>{for(let k=e.resultIndex;k<e.results.length;k++){const r=e.results[k];if(r.isFinal){showLive('');vTarget&&vTarget(r[0].transcript)}else showLive(r[0].transcript)}};
- rec.onend=()=>{if(listening){try{rec.start()}catch(e){listening=false;vRender()}}};
- rec.onerror=e=>{if(e.error==='no-speech')return;listening=false;voiceMsg=/not-allowed|service-not-allowed/.test(e.error)?'The microphone is blocked here. Allow it in your browser settings, or use the microphone on your phone keyboard.':'Voice stopped. Tap the button to try again.';vRender()};
- try{rec.start();listening=true}catch(e){voiceMsg='Could not start the microphone. Tap to try again.'}rer()}
-function stopMic(){listening=false;showLive('');try{dict&&dict.stop()}catch(e){}try{rec&&rec.stop()}catch(e){}}
+/* ---------- VOICE: keep listening until Done, no repeated or lost words ---------- */
+const isAndroid=/Android/i.test(navigator.userAgent||'');
+let vSess=null,vFinT=null;
+function vEmit(t){t=String(t||'').replace(/\s+/g,' ').trim();if(!t)return;const s=vSess,w=t.split(' ');let k=0;
+ if(s){const a=s.lastWords||[];for(let n=Math.min(3,a.length,w.length);n>0;n--){if(a.slice(-n).join(' ').toLowerCase()===w.slice(0,n).join(' ').toLowerCase()){k=n;break}}s.lastWords=a.concat(w.slice(k)).slice(-8)}
+ const out=w.slice(k).join(' ');if(out)(vTarget||addItem)(out)}
+function vFinish(){clearTimeout(vFinT);if(vSess&&vSess.interim){const i=vSess.interim;vSess.interim='';vEmit(i)}vSess=null;listening=false;showLive('');const d=vDone;vDone=null;vRender&&vRender();if(d)setTimeout(d,60)}
+function srStart(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;const r=new SR();rec=r;let sent='';
+ try{r.lang=(S.voiceLang)||navigator.language||'en-US'}catch(e){}r.continuous=!isAndroid;r.interimResults=true;r.maxAlternatives=1;
+ r.onresult=e=>{if(rec!==r||!vSess)return;const fin=[];let intr='';for(let k=0;k<e.results.length;k++){const x=e.results[k];if(x.isFinal)fin.push(x[0].transcript.trim());else intr+=' '+x[0].transcript}
+  const cand=(isAndroid?(fin[fin.length-1]||''):fin.join(' ')).replace(/\s+/g,' ').trim();
+  if(cand&&cand!==sent){let d=cand;if(sent&&cand.toLowerCase().startsWith(sent.toLowerCase()))d=cand.slice(sent.length);sent=cand;vEmit(d)}
+  vSess.interim=intr.replace(/\s+/g,' ').trim();if(vSess.interim&&sent&&vSess.interim.toLowerCase().startsWith(sent.toLowerCase()))vSess.interim=vSess.interim.slice(sent.length).trim();showLive(vSess.interim)};
+ r.onerror=e=>{if(rec!==r||!vSess)return;if(/not-allowed|service-not-allowed|audio-capture/.test(e.error)){vSess.want=false;voiceMsg=/audio-capture/.test(e.error)?'No microphone was found. Check your microphone and try again.':'The microphone is blocked here. Allow it in your browser settings, or use the microphone on your phone keyboard.'}};
+ r.onend=()=>{if(rec!==r)return;if(vSess&&vSess.interim){const i=vSess.interim;vSess.interim='';vEmit(i)}showLive('');
+  if(vSess&&vSess.want){vSess.restarts=(vSess.restarts||0)+1;setTimeout(()=>{if(vSess&&vSess.want&&rec===r){try{srStart()}catch(err){if(vSess.restarts<20)setTimeout(()=>{try{vSess&&vSess.want&&srStart()}catch(e){}},400);else vFinish()}}},isAndroid?60:150)}else vFinish()};
+ r.start()}
+function toggleMic(target,rer,onDone){
+ if(listening){if(!vSess){listening=false;rer();return}vSess.want=false;showLive('Finishing…');try{dict&&dict.stop()}catch(e){}try{rec&&rec.stop()}catch(e){}clearTimeout(vFinT);vFinT=setTimeout(vFinish,2500);return}
+ vTarget=target;vRender=rer;vDone=onDone||null;voiceMsg='';vSess={want:true,interim:'',lastWords:[],restarts:0};
+ if(dict){listening=true;rer();dict.start().catch(err=>{vSess=null;listening=false;voiceMsg=err&&err.code==='not_granted'?'The microphone is turned off for this page. Use the microphone on your phone keyboard instead.':'The microphone could not start here. Tap the typing box and use the microphone on your phone keyboard instead.';vRender()});return}
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){vSess=null;voiceMsg='Voice is not available in this browser. Use the microphone on your phone keyboard instead.';rer();return}
+ try{srStart();listening=true}catch(e){vSess=null;voiceMsg='Could not start the microphone. Tap to try again.'}rer()}
+function stopMic(){vDone=null;if(vSess)vSess.want=false;vSess=null;clearTimeout(vFinT);listening=false;showLive('');try{dict&&dict.stop()}catch(e){}try{const r=rec;rec=null;r&&r.stop()}catch(e){}}
+
+
 async function readPhoto(file){if(!file)return;$('#phMsg').textContent='Reading your list… the first time takes a little longer.';
  try{if(!window.Tesseract)await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)});
   const r=await Tesseract.recognize(file,'eng');const lines=r.data.text.split('\n').map(x=>x.replace(/^\s*(?:[-•*·]|\d+[.)])\s*/,'').trim()).filter(x=>/[A-Za-z]{2}/.test(x));
