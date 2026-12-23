@@ -1043,14 +1043,14 @@ function vEmit(t){t=String(t||'').replace(/\s+/g,' ').trim();if(!t)return;const 
  const out=w.slice(k).join(' ');if(out)(vTarget||addItem)(out)}
 function vFinish(){clearTimeout(vFinT);if(vSess&&vSess.interim){const i=vSess.interim;vSess.interim='';vEmit(i)}vSess=null;listening=false;showLive('');const d=vDone;vDone=null;vRender&&vRender();if(d)setTimeout(d,60)}
 function srStart(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;const r=new SR();rec=r;let sent='';
- try{r.lang=(S.voiceLang)||navigator.language||'en-US'}catch(e){}r.continuous=!isAndroid;r.interimResults=true;r.maxAlternatives=1;
+ try{r.lang=(S.voiceLang)||navigator.language||'en-US'}catch(e){}r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
  r.onresult=e=>{if(rec!==r||!vSess)return;const fin=[];let intr='';for(let k=0;k<e.results.length;k++){const x=e.results[k];if(x.isFinal)fin.push(x[0].transcript.trim());else intr+=' '+x[0].transcript}
-  const cand=(isAndroid?(fin[fin.length-1]||''):fin.join(' ')).replace(/\s+/g,' ').trim();
+  const cand=(isAndroid?fin.reduce((acc,f)=>{const a=acc.toLowerCase(),b=f.toLowerCase();if(!b)return acc;if(!acc||b.startsWith(a))return f;if(a.endsWith(b)||a.includes(b))return acc;return acc+' '+f},''):fin.join(' ')).replace(/\s+/g,' ').trim();
   if(cand&&cand!==sent){let d=cand;if(sent&&cand.toLowerCase().startsWith(sent.toLowerCase()))d=cand.slice(sent.length);sent=cand;vEmit(d)}
   vSess.interim=intr.replace(/\s+/g,' ').trim();if(vSess.interim&&sent&&vSess.interim.toLowerCase().startsWith(sent.toLowerCase()))vSess.interim=vSess.interim.slice(sent.length).trim();showLive(vSess.interim)};
  r.onerror=e=>{if(rec!==r||!vSess)return;if(/not-allowed|service-not-allowed|audio-capture/.test(e.error)){vSess.want=false;voiceMsg=/audio-capture/.test(e.error)?'No microphone was found. Check your microphone and try again.':'The microphone is blocked here. Allow it in your browser settings, or use the microphone on your phone keyboard.'}};
  r.onend=()=>{if(rec!==r)return;if(vSess&&vSess.interim){const i=vSess.interim;vSess.interim='';vEmit(i)}showLive('');
-  if(vSess&&vSess.want){vSess.restarts=(vSess.restarts||0)+1;setTimeout(()=>{if(vSess&&vSess.want&&rec===r){try{srStart()}catch(err){if(vSess.restarts<20)setTimeout(()=>{try{vSess&&vSess.want&&srStart()}catch(e){}},400);else vFinish()}}},isAndroid?60:150)}else vFinish()};
+  if(vSess&&vSess.want){vSess.restarts=(vSess.restarts||0)+1;setTimeout(()=>{if(vSess&&vSess.want&&rec===r){try{srStart()}catch(err){if(vSess.restarts<20)setTimeout(()=>{try{vSess&&vSess.want&&srStart()}catch(e){}},400);else vFinish()}}},isAndroid?250:150)}else vFinish()};
  r.start()}
 function toggleMic(target,rer,onDone){
  if(listening){if(!vSess){listening=false;rer();return}vSess.want=false;showLive('Finishing…');try{dict&&dict.stop()}catch(e){}try{rec&&rec.stop()}catch(e){}clearTimeout(vFinT);vFinT=setTimeout(vFinish,2500);return}
@@ -1286,7 +1286,7 @@ function vCal(){const evs=allEv(),up=evs.filter(e=>dayDiff(e.date)>=0),[y,mo]=ca
 
 /* ---------- SAY WHAT YOU SPENT ---------- */
 let VQ=null,vqText='',vqMsg='',vqVoice=false;
-const CATKW=[[/lunch|dinner|breakfast|restaurant|take ?out|takeaway|ate out|eat out|fast food|snack/,/dining|restaurant|eat/i],[/grocer|supermarket|market|food/,/grocer|food/i],[/electric|light bill|water bill|water|gas|utilit|grenlec|nawasa/,/utilit|electric|water/i],[/phone|data|top ?up|internet|wifi|digicel|flow/,/phone|internet/i],[/bus|taxi|fuel|gas station|petrol|transport|fare/,/transport|fuel/i],[/rent|mortgage/,/rent|mortgage/i],[/school|tuition|books|uniform|daycare|childcare/,/school|child/i],[/doctor|clinic|hospital|dentist|check ?up/,/^medical|doctor|health/i],[/medicine|medication|pharmacy|tablets|prescription|panadol|tylenol|advil|cough|vitamin|ointment|syrup/,/medicat/i],[/hair|nails|salon|barber|makeup|beauty|lotion/,/beauty|personal/i],[/clothes|shoes|dress|shirt|pants/,/cloth/i],[/movie|cinema|party|concert|fete|entertain/,/entertain/i],[/netflix|spotify|subscription/,/subscri/i],[/gift|present|christmas/,/gift|holiday/i],[/pet|dog|cat|vet/,/pet/i],[/soap|detergent|toilet paper|cleaning|household/,/household/i],[/repair|plumber|electrician|mechanic/,/repair|vehicle/i],[/loan|credit card|debt/,/loan|credit/i],[/church|tithe|offering|charity|donat/,/church|charit/i]];
+const CATKW=[[/lunch|dinner|breakfast|restaurant|take ?out|takeaway|ate out|eat out|fast food|snack|drinks?|bar\b|beers?|rum|cocktail|coffee|cafe|kfc|subway|pizza/,/dining|restaurant|eat/i],[/grocer|supermarket|market|food/,/grocer|food/i],[/electric|light bill|water bill|water|gas|utilit|grenlec|nawasa/,/utilit|electric|water/i],[/phone|data|top ?up|internet|wifi|digicel|flow/,/phone|internet/i],[/bus|taxi|fuel|gas station|petrol|transport|fare/,/transport|fuel/i],[/rent|mortgage/,/rent|mortgage/i],[/school|tuition|books|uniform|daycare|childcare/,/school|child/i],[/doctor|clinic|hospital|dentist|check ?up/,/^medical|doctor|health/i],[/medicine|medication|pharmacy|tablets|prescription|panadol|tylenol|advil|cough|vitamin|ointment|syrup/,/medicat/i],[/hair|nails|salon|barber|makeup|beauty|lotion/,/beauty|personal/i],[/clothes|shoes|dress|shirt|pants/,/cloth/i],[/movie|cinema|party|concert|fete|entertain/,/entertain/i],[/netflix|spotify|subscription/,/subscri/i],[/gift|present|christmas/,/gift|holiday/i],[/pet|dog|cat|vet/,/pet/i],[/soap|detergent|toilet paper|cleaning|household/,/household/i],[/repair|plumber|electrician|mechanic/,/repair|vehicle/i],[/loan|credit card|debt/,/loan|credit/i],[/church|tithe|offering|charity|donat/,/church|charit/i]];
 const INCKW=[[/salary/,/salary/i],[/wage/,/wage/i],[/bonus/,/bonus/i],[/remit|sent me|abroad|overseas|western union|moneygram/,/remit/i],[/sold|sale|revenue|client|customer|business/,/revenue/i]];
 function spokenNum(t){let s=String(t||'').toLowerCase();
  s=s.replace(/(\d),(\d{3})\b/g,'$1$2').replace(/(\d),(\d{3})\b/g,'$1$2').replace(/\b(\d{1,2}):00\b/g,'$100');
@@ -1294,16 +1294,30 @@ function spokenNum(t){let s=String(t||'').toLowerCase();
  s=s.replace(/(\d+)\s*hundred(?:\s+(?:and\s+)?(\d{1,2})\b)?/g,(m,a,b)=>String(+a*100+(+b||0)));
  s=s.replace(/(\d+(?:\.\d+)?)\s*(?:thousand\b|k\b)(?:\s+(?:and\s+)?(\d{1,3})\b)?/g,(m,a,b)=>String(Math.round(+a*1000)+(+b||0)));
  return s}
+const SPMONS=['january','february','march','april','may','june','july','august','september','october','november','december'],SPWDS=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+const ORDW={first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,eighth:8,ninth:9,tenth:10,eleventh:11,twelfth:12,thirteenth:13,fourteenth:14,fifteenth:15,sixteenth:16,seventeenth:17,eighteenth:18,nineteenth:19,twentieth:20,thirtieth:30};
+const DATE_RX=new RegExp('\\b(?:on\\s+)?(?:the\\s+)?(?:(?:last|this|past|next)\\s+)?(?:'+SPWDS.join('|')+')\\b|\\bday before yesterday\\b|\\byesterday\\b|\\blast night\\b|\\btoday\\b|\\btonight\\b|\\bthis morning\\b|\\b\\d+\\s+days?\\s+ago\\b|\\b(?:on\\s+)?(?:the\\s+)?\\d{1,2}(?:st|nd|rd|th)?(?:\\s+of)?\\s+(?:'+SPMONS.join('|')+')\\b|\\b(?:on\\s+)?(?:'+SPMONS.join('|')+')\\s+(?:the\\s+)?\\d{1,2}(?:st|nd|rd|th)?\\b|\\b(?:on\\s+)?the\\s+\\d{1,2}(?:st|nd|rd|th)\\b','g');
+function spokenDate(s0){let s=' '+String(s0||'').toLowerCase()+' ';Object.entries(ORDW).forEach(([w,n])=>{s=s.replace(new RegExp('\\b(twenty|thirty)[ -]'+w+'\\b','g'),(m,t)=>(t==='twenty'?20:30)+n+'th').replace(new RegExp('\\b'+w+'\\b','g'),n+'th')});
+ const T=dOf(today()),ret=d=>ymd(d);let m;
+ if(/\bday before yesterday\b/.test(s)){const d=new Date(T);d.setDate(d.getDate()-2);return ret(d)}
+ if(/\byesterday\b|\blast night\b/.test(s)){const d=new Date(T);d.setDate(d.getDate()-1);return ret(d)}
+ if((m=s.match(/\b(\d+)\s+days?\s+ago\b/))){const d=new Date(T);d.setDate(d.getDate()-(+m[1]));return ret(d)}
+ if((m=s.match(new RegExp('\\b(?:(last|this|past|next)\\s+)?('+SPWDS.join('|')+')\\b')))){const w=SPWDS.indexOf(m[2]),d=new Date(T);let diff=(d.getDay()-w+7)%7;if(m[1]==='next'){diff=-(((w-d.getDay()+7)%7)||7)}else if(m[1]==='last'&&diff===0)diff=7;d.setDate(d.getDate()-diff);return ret(d)}
+ const mk=(mo,dd)=>{let y=T.getFullYear();let d=new Date(y,mo,Math.min(dd,new Date(y,mo+1,0).getDate()));if(d>T&&(d-T)/864e5>31)d=new Date(y-1,mo,dd);return ret(d)};
+ if((m=s.match(new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?(?:\\s+of)?\\s+('+SPMONS.join('|')+')\\b'))))return mk(SPMONS.indexOf(m[2]),+m[1]);
+ if((m=s.match(new RegExp('\\b('+SPMONS.join('|')+')\\s+(?:the\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\b'))))return mk(SPMONS.indexOf(m[1]),+m[2]);
+ if((m=s.match(/\bthe\s+(\d{1,2})(?:st|nd|rd|th)\b/))){const dd=+m[1];if(dd>=1&&dd<=31){let d=new Date(T.getFullYear(),T.getMonth(),dd);if(d>T)d=new Date(T.getFullYear(),T.getMonth()-1,dd);return ret(d)}}
+ return today()}
 function parseSpend(t){const s=' '+spokenNum(t)+' ';
  const inc=/\b(got paid|get paid|paid me|received|receive|earned|earn|income|salary|wages?|bonus|remittance|sent me|revenue|sold|made \$?\d)/.test(s)&&!/\b(spent|spend|bought|buy|paid for|paid the|cost)\b/.test(s);
- let date=today();if(/yesterday/.test(s)){const d=new Date();d.setDate(d.getDate()-1);date=ymd(d)}
- let m=s.match(/\$\s*(\d+(?:[.,]\d{1,2})?)/)||s.match(/\b(?:spent|spend|paid|pay|cost|costs|was|received|earned|got paid|got)\s+(\d+(?:[.,]\d{1,2})?)\b/),amt=m?num(m[1].replace(',','.')):null;if(amt===null){const p=parse(spokenNum(t).replace(/\b(vehicle|car|phone|line|child|kid|son|daughter|unit|house|apartment|no\.?|number)\s*#?\d+\b/gi,' '));amt=p.price}
- const list=inc?S.inc:S.exp,kws=inc?INCKW:CATKW;let cat=null;
- for(const [w,r] of kws)if(w.test(s)){cat=list.find(x=>r.test(x.name));if(cat)break}
+ let date=spokenDate(t);
+ const sd=s.replace(DATE_RX,' ');let m=sd.match(/\$\s*(\d+(?:[.,]\d{1,2})?)/)||sd.match(/\b(?:spent|spend|paid|pay|cost|costs|was|received|earned|got paid|got)\s+(\d+(?:[.,]\d{1,2})?)\b/)||s.match(/\b(?:spent|spend|paid|pay|cost|costs|was|received|earned|got paid|got)\s+(\d+(?:[.,]\d{1,2})?)\b/),amt=m?num(m[1].replace(',','.')):null;if(amt===null){const p=parse(spokenNum(t).replace(DATE_RX,' ').replace(/\b(vehicle|car|phone|line|child|kid|son|daughter|unit|house|apartment|no\.?|number)\s*#?\d+\b/gi,' '));amt=p.price}
+ const list=inc?S.inc:S.exp,kws=inc?INCKW:CATKW;let cat=null,ksub='';
+ for(const [w,r] of kws)if(w.test(s)){cat=list.find(x=>!x.hidden&&r.test(x.name));if(!cat&&!inc){for(const x of list){const sb=(x.subs||[]).find(q=>r.test(q.name));if(sb&&!x.hidden){cat=x;ksub=sb.id;break}}}if(cat){if(!ksub&&!inc){const sb=(cat.subs||[]).find(q=>r.test(q.name));if(sb)ksub=sb.id}break}}
  if(!cat)cat=list.find(x=>x.name.toLowerCase().split(/[^a-z]+/).some(wd=>wd.length>3&&s.includes(wd)));
  if(!cat)cat=list.find(x=>/misc|other/i.test(x.name))||list[0];
- const n=s.match(/\b(?:on|for)\s+(?:the\s+|my\s+|a\s+|some\s+)?([a-z][a-z '&-]*)/);const note=n?n[1].replace(/\b(yesterday|today|this morning|tonight)\b/g,'').trim():'';
- return{type:inc?'inc':'exp',amt:amt||0,cat:cat?cat.id:'',sub:!inc&&cat?subGuess(cat.id,t):'',date,note:note?note[0].toUpperCase()+note.slice(1):''}}
+ const n=sd.match(/\b(?:on|for)\s+(?:the\s+|my\s+|a\s+|some\s+)?([a-z][a-z '&-]*)/);const note=n?n[1].replace(/\b(yesterday|today|this morning|tonight|last night)\b/g,'').replace(/\s+(on|for|at)\s*$/,'').replace(/\s+/g,' ').trim():'';
+ return{type:inc?'inc':'exp',amt:amt||0,cat:cat?cat.id:'',sub:!inc&&cat?(subGuess(cat.id,t)||ksub):'',date,note:note?note[0].toUpperCase()+note.slice(1):''}}
 function vqHtml(){const cats=VQ?(VQ.type==='exp'?S.exp:S.inc):[];
  return`<div class="card" style="background:var(--mint);border-color:transparent"><h3>${svg('mic')}Say it instead of typing</h3><p class="small" style="margin-top:0">Try: "I spent $10 on lunch", "paid 112 for electricity yesterday" or "got paid 1500 salary". Check it, then tap Save.</p>
  <form id="vqf" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${hasVoice()?`<button type="button" class="btn ${listening?'r':'dark'}" id="vmic">${listening?'Done':'Speak'}</button>`:''}<input id="vq" style="flex:1;min-width:170px" value="${esc(vqText)}" placeholder="or type it here" aria-label="Say or type what you spent"><button class="btn">Check</button></form>
