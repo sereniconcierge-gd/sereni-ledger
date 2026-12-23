@@ -1062,19 +1062,24 @@ let vDone=null;
 /* ---------- VOICE: keep listening until Done, no repeated or lost words ---------- */
 const isAndroid=/Android/i.test(navigator.userAgent||'');
 let vSess=null,vFinT=null;
-function vEmit(t){t=String(t||'').replace(/\s+/g,' ').trim();if(!t)return;const s=vSess,w=t.split(' ');let k=0;
- if(s){const a=s.lastWords||[];for(let n=Math.min(3,a.length,w.length);n>0;n--){if(a.slice(-n).join(' ').toLowerCase()===w.slice(0,n).join(' ').toLowerCase()){k=n;break}}s.lastWords=a.concat(w.slice(k)).slice(-8)}
- const out=w.slice(k).join(' ');if(out)(vTarget||addItem)(out)}
+const vNorm=x=>String(x).toLowerCase().replace(/[^a-z0-9$']/g,'');
+function vClean(w){const o=[];w.forEach(x=>{if(o.length&&vNorm(x)&&vNorm(o[o.length-1])===vNorm(x))return;o.push(x)});
+ for(let n=6;n>=2;n--){let i=0;while(i+2*n<=o.length){if(o.slice(i,i+n).map(vNorm).join(' ')===o.slice(i+n,i+2*n).map(vNorm).join(' '))o.splice(i+n,n);else i++}}return o}
+function vEmit(t){t=String(t||'').replace(/\s+/g,' ').trim();if(!t)return;const s=vSess;let w=t.split(' ');
+ if(s){const a=s.lastWords||[];let k=0;for(let n=Math.min(a.length,w.length);n>0;n--){if(a.slice(-n).map(vNorm).join(' ')===w.slice(0,n).map(vNorm).join(' ')){k=n;break}}
+  if(!k&&a.length>=w.length&&w.length>=2){const tail=a.slice(-Math.max(w.length*3,12)).map(vNorm).join(' ');if((' '+tail+' ').includes(' '+w.map(vNorm).join(' ')+' '))return}
+  w=w.slice(k);const tl=a.slice(-6),cl=vClean(tl.concat(w));w=cl.length>=tl.length&&cl.slice(0,tl.length).map(vNorm).join(' ')===tl.map(vNorm).join(' ')?cl.slice(tl.length):vClean(w);s.lastWords=a.concat(w).slice(-60)}else w=vClean(w);
+ const out=w.join(' ');if(out)(vTarget||addItem)(out)}
 function vFinish(){clearTimeout(vFinT);if(vSess&&vSess.interim){const i=vSess.interim;vSess.interim='';vEmit(i)}vSess=null;listening=false;showLive('');const d=vDone;vDone=null;vRender&&vRender();if(d)setTimeout(d,60)}
 function srStart(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;const r=new SR();rec=r;let sent='';
  try{r.lang=(S.voiceLang)||navigator.language||'en-US'}catch(e){}r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
- r.onresult=e=>{if(rec!==r||!vSess)return;const fin=[];let intr='';for(let k=0;k<e.results.length;k++){const x=e.results[k];if(x.isFinal)fin.push(x[0].transcript.trim());else intr+=' '+x[0].transcript}
+ r.onresult=e=>{if(rec!==r||!vSess)return;r.got=true;const fin=[];let intr='';for(let k=0;k<e.results.length;k++){const x=e.results[k];if(x.isFinal)fin.push(x[0].transcript.trim());else intr+=' '+x[0].transcript}
   const cand=(isAndroid?fin.reduce((acc,f)=>{const a=acc.toLowerCase(),b=f.toLowerCase();if(!b)return acc;if(!acc||b.startsWith(a))return f;if(a.endsWith(b)||a.includes(b))return acc;return acc+' '+f},''):fin.join(' ')).replace(/\s+/g,' ').trim();
   if(cand&&cand!==sent){let d=cand;if(sent&&cand.toLowerCase().startsWith(sent.toLowerCase()))d=cand.slice(sent.length);sent=cand;vEmit(d)}
   vSess.interim=intr.replace(/\s+/g,' ').trim();if(vSess.interim&&sent&&vSess.interim.toLowerCase().startsWith(sent.toLowerCase()))vSess.interim=vSess.interim.slice(sent.length).trim();showLive(vSess.interim)};
  r.onerror=e=>{if(rec!==r||!vSess)return;if(/not-allowed|service-not-allowed|audio-capture/.test(e.error)){vSess.want=false;voiceMsg=/audio-capture/.test(e.error)?'No microphone was found. Check your microphone and try again.':'The microphone is blocked here. Allow it in your browser settings, or use the microphone on your phone keyboard.'}};
  r.onend=()=>{if(rec!==r)return;if(vSess&&vSess.interim){const i=vSess.interim;vSess.interim='';vEmit(i)}showLive('');
-  if(vSess&&vSess.want){vSess.restarts=(vSess.restarts||0)+1;setTimeout(()=>{if(vSess&&vSess.want&&rec===r){try{srStart()}catch(err){if(vSess.restarts<20)setTimeout(()=>{try{vSess&&vSess.want&&srStart()}catch(e){}},400);else vFinish()}}},isAndroid?250:150)}else vFinish()};
+  if(vSess&&vSess.want){vSess.empty=r.got?0:(vSess.empty||0)+1;if(isAndroid&&vSess.empty>=2){vSess.want=false;voiceMsg='Stopped listening after a long pause. Tap Speak to carry on.';vFinish();return}vSess.restarts=(vSess.restarts||0)+1;setTimeout(()=>{if(vSess&&vSess.want&&rec===r){try{srStart()}catch(err){if(vSess.restarts<20)setTimeout(()=>{try{vSess&&vSess.want&&srStart()}catch(e){}},400);else vFinish()}}},isAndroid?250:150)}else vFinish()};
  r.start()}
 function toggleMic(target,rer,onDone){
  if(listening){if(!vSess){listening=false;rer();return}vSess.want=false;showLive('Finishing…');try{dict&&dict.stop()}catch(e){}try{rec&&rec.stop()}catch(e){}clearTimeout(vFinT);vFinT=setTimeout(vFinish,2500);return}
