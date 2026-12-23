@@ -1,7 +1,7 @@
 /* Sereni Budget Ledger & Daily Planner: lets the app open and work without internet.
    When you upload a new version of index.html, change the number below (v1 -> v2)
    so phones pick up the update. */
-const VERSION = 'sereni-ledger-v43';
+const VERSION = 'sereni-ledger-v44';
 const CORE = ['./', './index.html', './privacy.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
