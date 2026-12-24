@@ -301,6 +301,7 @@ main.wrap::after{content:'';display:block;height:96px}.partcard svg{flex:none}.p
 .pnote{margin:-2px 0 6px;padding-left:4px}.pnotet{white-space:pre-wrap;color:var(--goldI,#e9d58a);margin:2px 0}.pnote textarea{width:100%}
 .bset .bh{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:inherit;padding:0;cursor:pointer;text-align:left}.bsrow{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-top:1px dashed var(--line,#444)}.bsopt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0}.bsopt input[type=radio],.onceform input[type=radio]{width:20px;height:20px;min-height:0;flex:none;margin:0;padding:0;accent-color:var(--gold,#d4af37)}.onceform input[type=number]{min-height:34px;padding:4px 8px}
 .duerow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 2px}.duein{width:92px!important;min-height:34px!important;padding:4px 8px!important;flex:none}.duewarn{color:var(--r,#e5484d);font-weight:700}
+#pgName{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translate(-50%,-160%);z-index:60;background:#0b0b0b;color:var(--gold,#d4af37);border:1.5px solid var(--gold,#d4af37);border-radius:999px;padding:7px 18px;font:inherit;font-weight:800;font-size:15px;letter-spacing:.02em;box-shadow:0 6px 18px rgba(0,0,0,.45);transition:transform .25s ease,opacity .25s;opacity:0;pointer-events:none;max-width:80vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}#pgName.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}@media print{#pgName{display:none}}
 .linkbtn{background:none;border:0;padding:2px 0;color:var(--gold,#d4af37);text-decoration:underline;cursor:pointer}.onceform{display:grid;gap:8px;margin:8px 0 4px;padding:10px;border:1px dashed var(--line,#555);border-radius:12px}.onceform label{display:flex;gap:8px;align-items:center}
 .pfhint{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-2px 0 2px}.pfhint:empty{display:none}.pfhint span{flex-basis:100%}
 .prow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 0;border-bottom:1px dashed var(--line,#e5e0cf)}.icard .lpick{margin-top:10px}
@@ -1043,6 +1044,11 @@ function alNote(){if(!alSupp())return`<div class="note">${svg('bell',18)} <stron
 document.addEventListener('click',async ev=>{const t=ev.target.closest&&ev.target.closest('[data-alon],[data-aloff]');if(!t)return;ev.preventDefault();
  if(t.dataset.aloff){S.alerts=false;save('settings');render();return}
  try{const p=await Notification.requestPermission();if(p==='granted'){S.alerts=true;save('settings');alShow('Phone alerts are on','You will be reminded about bills, due dates and events.','sbl-test')}}catch(e){}render()});
+/* ---------- FLOATING PAGE NAME ---------- */
+(function(){const bar=document.createElement('button');bar.type='button';bar.id='pgName';bar.setAttribute('aria-label','Back to the top of the page');document.body.appendChild(bar);
+ const name=()=>{const h=location.hash||'#home',a=document.querySelector('#tabs a[href="'+h+'"]');let t=a?a.textContent.trim():'';if(!t){const s=document.querySelector('main section:not(.hide) h2');t=s?s.textContent.trim():'Home'}return t};
+ const upd=()=>{const on=window.scrollY>140&&!document.querySelector('.vmodal');bar.textContent=name();bar.classList.toggle('on',on)};
+ addEventListener('scroll',upd,{passive:true});addEventListener('hashchange',()=>setTimeout(upd,60));bar.onclick=()=>{try{scrollTo({top:0,behavior:'smooth'})}catch(e){scrollTo(0,0)}};setTimeout(upd,500)})();
 /* ---------- LOG ---------- */
 let logType='exp';
 let logTool='',EDIT=null;
