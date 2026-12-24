@@ -299,6 +299,7 @@ main.wrap::after{content:'';display:block;height:96px}.partcard svg{flex:none}.p
 .imt{font-weight:800;color:var(--gold,#d4af37);text-align:right;line-height:1.1;white-space:nowrap}.imt small{display:block;font-size:.68em;font-weight:600;color:var(--mute)}.ptabs{display:flex;width:100%;max-width:420px}.ptabs button{flex:1;white-space:nowrap;padding-left:8px;padding-right:8px}
 .inote{margin:12px 0 0;padding:10px 12px;border:1px solid var(--line,#444);border-radius:12px}.inote textarea{width:100%;margin-top:6px}.inotet{white-space:pre-wrap;margin:4px 0 2px}
 .pnote{margin:-2px 0 6px;padding-left:4px}.pnotet{white-space:pre-wrap;color:var(--goldI,#e9d58a);margin:2px 0}.pnote textarea{width:100%}
+.bset .bh{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:inherit;padding:0;cursor:pointer;text-align:left}.bsrow{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-top:1px dashed var(--line,#444)}.bsopt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0}.bsopt input[type=radio],.onceform input[type=radio]{width:20px;height:20px;min-height:0;flex:none;margin:0;padding:0;accent-color:var(--gold,#d4af37)}.onceform input[type=number]{min-height:34px;padding:4px 8px}
 .linkbtn{background:none;border:0;padding:2px 0;color:var(--gold,#d4af37);text-decoration:underline;cursor:pointer}.onceform{display:grid;gap:8px;margin:8px 0 4px;padding:10px;border:1px dashed var(--line,#555);border-radius:12px}.onceform label{display:flex;gap:8px;align-items:center}
 .pfhint{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-2px 0 2px}.pfhint:empty{display:none}.pfhint span{flex-basis:100%}
 .prow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 0;border-bottom:1px dashed var(--line,#e5e0cf)}.icard .lpick{margin-top:10px}
@@ -438,7 +439,7 @@ const planOf=mk=>(S.plans||{})[mk]||null;
 const inPlan=(x,mk)=>{const p=planOf(mk||view);return !p||!p.exp||!p.exp[x.id]||p.exp[x.id].on!==false};
 const limOf=(x,mk)=>{const p=planOf(mk||view),o=p&&p.exp&&p.exp[x.id];return o&&o.amt!=null&&o.amt!==''?num(o.amt):num(x.limit)};
 const incOn=(x,mk)=>{const p=planOf(mk||view);return !p||!p.inc||!p.inc[x.id]||p.inc[x.id].on!==false};
-const subLimOf=(cat,sub,mk)=>{const base=num(cat.limit),l=limOf(cat,mk);return base>0?num(sub.limit)*l/base:num(sub.limit)};
+const subLimOf=(cat,sub,mk)=>{const pp0=planOf(mk||view),oo=pp0&&pp0.exp&&pp0.exp[cat.id];if(oo&&oo.subs&&oo.subs[sub.id]!=null)return num(oo.subs[sub.id]);const base=num(cat.limit),l=limOf(cat,mk);return base>0?num(sub.limit)*l/base:num(sub.limit)};
 function ensurePlan(mk){S.plans=S.plans||{};if(!S.plans[mk])S.plans[mk]={exp:{},inc:{},made:Date.now()};const p=S.plans[mk];p.exp=p.exp||{};p.inc=p.inc||{};return p}
 function copyPlan(from,to){S.plans=S.plans||{};const src=planOf(from);S.plans[to]=src?JSON.parse(JSON.stringify(src)):{exp:{},inc:{}};S.plans[to].made=Date.now()}
 let planOpen=false;
@@ -894,7 +895,7 @@ function vBudget(){const c=calc(view),V=$('#v-budget');
  V.innerHTML=`<h2>Your budget</h2>${personBar()}<p class="muted" style="margin-top:-4px">Set how much you plan to spend in each category. What you actually spent is on the <a href="#expenses">Expenses</a> page.</p><label style="margin-bottom:6px">I plan my budget</label><div class="seg" style="flex-wrap:wrap;margin:0 0 12px">${Object.entries(PER).map(([k,v])=>`<button data-bper="${k}" class="${(S.bper||'month')===k?'on':''}">${v[3]}</button>`).join('')}</div><p class="muted">Type how much you plan to spend on each category ${per()[1]}. Leave a category blank if you don't use it.${S.bper&&S.bper!=='month'?' The app works out the monthly totals for you.':''}</p>
  <div class="figs" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="fig4 t-sky"><span class="muted small">Total for the month</span><b class="num">${money(bTot)}</b></div><div class="fig4 t-peach"><span class="muted small">Spent</span><b class="num">${money(bOut)}</b></div><div class="fig4 ${bTot-bOut<0?'t-peach':'t-mint'}"><span class="muted small">Left</span><b class="num">${money(bTot-bOut)}</b></div></div>
  ${empty?`<div class="card t-sun-b"><strong>Let's set up your budget.</strong> Type an amount in each category you spend on. Add your own categories at the end of the list.</div>`:''}
- ${planCardHtml(c)}${sortBar('exp')}<div class="bgrid">${sortBy('exp',EX.filter(x=>inPlan(x))).map(x=>{const sp=c.spent[x.id]||0,lim=limOf(x),over=sp>lim&&sp>0,pct=lim?Math.min(100,Math.round(sp/lim*100)):sp?100:0,subs=x.subs||[],open=openCats.has(x.id),sug=subSug(x);
+ ${planCardHtml(c)}${budSetHtml()}${sortBar('exp')}<div class="bgrid">${sortBy('exp',EX.filter(x=>inPlan(x))).map(x=>{const sp=c.spent[x.id]||0,lim=limOf(x),over=sp>lim&&sp>0,pct=lim?Math.min(100,Math.round(sp/lim*100)):sp?100:0,subs=x.subs||[],open=openCats.has(x.id),sug=subSug(x);
   const subSp=sid=>c.es.filter(e=>e.type==='exp'&&e.cat===x.id&&e.sub===sid).reduce((a,e)=>a+num(e.amt),0);
   return`<div class="bcard ${over?'over':'ok'}"><div class="bh"><div class="nm">${ic(x.name)}<strong>${esc(x.name)}</strong></div>${subs.length?`<b class="num bamt">${money(lim)}</b>`:''}</div>
   ${subs.length?'':`<div class="money-in"><span>${esc(curSym())}</span><input inputmode="decimal" data-lim="${esc(x.id)}" value="${dispAmt(x)||''}" placeholder="0.00" aria-label="Budget for ${esc(x.name)} ${per()[1]}">${perTag()}</div>`}
@@ -972,6 +973,41 @@ document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.clos
  if(t.dataset.pns){const [iid,k]=t.dataset.pns.split('|'),x=(S.inc||[]).find(q=>q.id===iid),a=$('#pn_box');if(x&&a){x.pnote=x.pnote||{};const v=a.value.trim();if(v)x.pnote[k]=v;else delete x.pnote[k];x.upd=Date.now();save('settings')}PNOTE=null;render();return}
  PNOTE=null;render()});
 document.addEventListener('change',ev=>{const s=ev.target;if(!s||!s.dataset||!s.dataset.isplit)return;const x=(S.inc||[]).find(i=>i.id===s.dataset.isplit);if(!x)return;x.split=s.value;x.upd=Date.now();save('settings');render()});
+/* ---------- SAVED BUDGETS + LOCKED PAST MONTHS ---------- */
+function lockMonth(mk){const p=ensurePlan(mk);S.exp.forEach(c=>{const o=p.exp[c.id]=p.exp[c.id]||{};if(!o.subs&&(c.subs||[]).length){o.subs={};c.subs.forEach(s=>o.subs[s.id]=Math.round(subLimOf(c,s,mk)*100)/100)}if(o.amt==null||o.amt==='')o.amt=num(c.limit)});p.locked=true}
+function lockPast(){if(!storeReady())return;const cur=today().slice(0,7),ks=new Set([...Object.keys(M).filter(k=>(M[k].entries||[]).length),...Object.keys(S.plans||{})]);let ch=false;
+ ks.forEach(k=>{if(/^\d{4}-\d{2}$/.test(k)&&k<cur&&(!S.start||k>=S.start)&&!(S.plans&&S.plans[k]&&S.plans[k].locked)){lockMonth(k);ch=true}});if(ch)save('settings')}
+const budSnap=()=>S.exp.map(c=>({id:c.id,limit:num(c.limit),subs:(c.subs||[]).map(s=>({id:s.id,limit:num(s.limit)}))}));
+const budTotal=L=>L.reduce((a,c)=>a+num(c.limit),0);
+const budSame=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+let BSOPEN=false;
+function budSetHtml(){const B=S.budgets||[],cur=today().slice(0,7),nx=mAdd(cur,1),mn=k=>mLabel(k).split(' ')[0];
+ return`<div class="card bset"><button type="button" class="bh" data-bst="1" aria-expanded="${BSOPEN}"><strong>${svg('repeat',18)} Saved budgets &amp; new budget</strong><span class="small muted">${B.length?B.length+' saved':''} ${BSOPEN?'▴':'▾'}</span></button>
+ ${BSOPEN?`<p class="small muted" style="margin:8px 0">Past months are locked automatically: changing your budget never changes old months, statements or pay history.</p>
+ <div class="small" style="font-weight:800;margin:10px 0 4px">Save my current budget (${money(budTotal(budSnap()))} a month)</div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="bsName" placeholder="e.g. Normal budget 2026" style="flex:1;min-width:160px"><button type="button" class="btn sm dark" data-bssave="1">Save</button></div>
+ ${B.length?`<div class="small" style="font-weight:800;margin:14px 0 4px">My saved budgets</div>${B.map(b=>`<div class="bsrow"><div><strong>${esc(b.name)}</strong><div class="small muted">Saved ${esc(fdI(b.date))} · ${money(budTotal(b.exp))} a month</div></div><div style="display:flex;gap:6px;align-items:center"><button type="button" class="btn sm" data-bsuse="${esc(b.id)}">Use this budget</button><button type="button" class="x" data-bsdel="${esc(b.id)}" aria-label="Delete ${esc(b.name)}">×</button></div></div>`).join('')}`:''}
+ <div class="small" style="font-weight:800;margin:16px 0 4px">Start a new budget</div>
+ <label class="small bsopt"><input type="radio" name="bsFrom" value="blank" checked> Start from blank (all amounts $0)</label>
+ <label class="small bsopt"><input type="radio" name="bsFrom" value="copy"> Start from a copy of my current budget</label>
+ ${B.length?`<label class="small bsopt"><input type="radio" name="bsFrom" value="saved"> Use a saved budget: <select id="bsPick" style="width:auto;min-height:32px;padding:2px 6px">${B.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select></label>`:''}
+ <label class="small" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px">Starts <select id="bsWhen" style="width:auto;min-height:32px;padding:2px 6px"><option value="now">right away (${esc(mn(cur))})</option><option value="next">from next month (${esc(mn(nx))})</option></select></label>
+ <p class="small muted" style="margin:6px 0">Your current budget is saved first, so nothing is lost. Each pay's kept amounts follow the new budget automatically.</p>
+ <button type="button" class="btn dark" data-bsgo="1">Start new budget</button>`:''}</div>`}
+function applyBudget(src,when){const cur=today().slice(0,7),undoS=JSON.stringify({exp:S.exp,plans:S.plans||{},budgets:S.budgets||[]});
+ lockPast();if(when==='next')lockMonth(cur);
+ const now=budSnap();S.budgets=S.budgets||[];if(!S.budgets.some(b=>budSame(b.exp,now)))S.budgets.unshift({id:uid(),name:'Budget before '+fdI(today()),date:today(),exp:now,auto:true});
+ if(src==='blank')S.exp.forEach(c=>{c.limit=0;(c.subs||[]).forEach(s=>s.limit=0);c.upd=Date.now()});
+ else if(src&&src.exp)S.exp.forEach(c=>{const b=src.exp.find(q=>q.id===c.id);if(!b)return;c.limit=num(b.limit);(c.subs||[]).forEach(s=>{const bs=(b.subs||[]).find(q=>q.id===s.id);if(bs)s.limit=num(bs.limit)});c.upd=Date.now()});
+ if(when==='now'&&S.plans&&S.plans[cur]&&!S.plans[cur].locked)Object.values(S.plans[cur].exp||{}).forEach(o=>{delete o.amt;delete o.subs});
+ save('settings');BSOPEN=false;render();
+ showUndo(src==='blank'?'New blank budget started. Add your amounts on each category.':src==='copy'?'Your current budget was saved. Change any amounts you like.':'Saved budget is now in use.',()=>{const o=JSON.parse(undoS);S.exp=o.exp;S.plans=o.plans;S.budgets=o.budgets;save('settings');render()})}
+document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('[data-bst],[data-bssave],[data-bsuse],[data-bsdel],[data-bsgo]');if(!t)return;ev.preventDefault();
+ if(t.dataset.bst){BSOPEN=!BSOPEN;render();return}
+ if(t.dataset.bssave){const n=($('#bsName')||{}).value||'';S.budgets=S.budgets||[];S.budgets.unshift({id:uid(),name:n.trim()||('My budget · '+fdI(today())),date:today(),exp:budSnap()});save('settings');render();showUndo('Budget saved.',()=>{S.budgets.shift();save('settings');render()});return}
+ if(t.dataset.bsdel){const i=(S.budgets||[]).findIndex(b=>b.id===t.dataset.bsdel);if(i<0)return;const [g]=S.budgets.splice(i,1);save('settings');render();showUndo(`"${g.name}" deleted`,()=>{S.budgets.splice(i,0,g);save('settings');render()});return}
+ if(t.dataset.bsuse){const b=(S.budgets||[]).find(q=>q.id===t.dataset.bsuse);if(!b)return;sure(t,()=>applyBudget(b,($('#bsWhen')||{}).value||'now'),'Use it?');return}
+ if(t.dataset.bsgo){const v=(document.querySelector('input[name=bsFrom]:checked')||{}).value||'blank',w=($('#bsWhen')||{}).value||'now';const src=v==='saved'?(S.budgets||[]).find(q=>q.id===($('#bsPick')||{}).value):v;if(!src)return;sure(t,()=>applyBudget(src,w),'Start it?');return}});
 /* ---------- LOG ---------- */
 let logType='exp';
 let logTool='',EDIT=null;
@@ -2019,7 +2055,7 @@ function paint(){try{bizNav()}catch(e){}if(!S.pn){S.pn=true;const mm=S.members||
  $('#sampleBar').classList.toggle('hide',!S.sample)}
 const VIEWS={expenses:vExpenses,income:vIncome,docs:vDocs,goals:vGoals,biz:vBiz,tax:vTax,stmt:vStmt,cal:vCal,compare:vCompare,home:vHome,budget:vBudget,log:vLog,advisor:vAdvisor,shop:vShop,week:vWeek,setup:vSetup};
 function bizNav(){document.querySelectorAll('#tabs a').forEach(a=>{const k=a.getAttribute('href').slice(1);if(k!=='biz')a.classList.toggle('hide',(S.hideTabs||[]).includes(k))});const bl=document.querySelector('#tabs a[href="#biz"]');if(bl)bl.classList.toggle('hide',!(curPlan()==='business'||inTrial())||(S.hideTabs||[]).includes('biz'))}
-function render(){{const sb=document.getElementById('srchBtn');if(sb&&!sb.onclick)sb.onclick=srOpen}setTimeout(talkBoot,0);bizNav();if(speaking&&!ASK.open)stopSpeak();paint();runRecurring();const v=(location.hash||'#home').slice(1),k=VIEWS[v]?v:'home';
+function render(){{const sb=document.getElementById('srchBtn');if(sb&&!sb.onclick)sb.onclick=srOpen}setTimeout(talkBoot,0);bizNav();if(speaking&&!ASK.open)stopSpeak();paint();runRecurring();try{lockPast()}catch(e){}const v=(location.hash||'#home').slice(1),k=VIEWS[v]?v:'home';
  document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('hide',s.id!=='v-'+k));
  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+k));
  $('#monthbar').classList.toggle('hide',['shop','week','setup','compare','cal','stmt','tax','docs','goals','biz'].includes(k));$('#mLabel').textContent=mLabel(view);VIEWS[k]()}
