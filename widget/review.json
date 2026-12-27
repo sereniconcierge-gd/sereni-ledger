@@ -1,0 +1,14 @@
+{
+ "small": {"code": "SKA", "sees": "Gold dollar sign and 'Sereni Ledger' at top, gold 'Add expense' tag on 2 lines with a dark hole dot, outlined 'Talk' pill with mic icon at the foot", "worst": "a calm empty band between the label and the gold tag", "fault": "none"},
+ "wide": {"code": "JJZ", "sees": "Label 'Sereni Ledger', tip 'Ask Sereni before a big buy.', wide gold tag '+ Add expense', 3 outlined pills Talk, Income, Budget", "worst": "the tip line is only soft text and easy to overlook", "fault": "none"},
+ "tall": {"code": "MZW", "sees": "Label, tip on 2 lines, gold 'Add expense' tag on 2 lines, then 3 tall outlined tiles Talk, Income, Budget stacked", "worst": "the tiles are tall for a short word each", "fault": "none"},
+ "large": {"code": "VSX", "sees": "Label, tip line, wide gold '+ Add expense' tag, then 4 outlined tiles in a 2 by 2 grid: Talk, Income, Budget, Expenses", "worst": "the 4 tiles have a lot of dark room around short words", "fault": "none"},
+ "small-least": {"code": "FTZ", "sees": "'Sereni' label, gold 'Add expense' tag on 2 lines, outlined Talk pill, all inside the edges", "worst": "the tag text sits close to the hole dot", "fault": "none"},
+ "wide-least": {"code": "GEJ", "sees": "'Sereni Ledger' label, wide gold '+ Add expense' tag, 2 outlined pills Talk and Income side by side", "worst": "no tip line in this low cell", "fault": "none"},
+ "wide-flat": {"code": "UMP", "sees": "One row: gold 'Add expense' tag on 2 lines at the start, outlined Talk pill at the end, no label", "worst": "no label in this flat row, only the two keys", "fault": "none"},
+ "tall-least": {"code": "ZZA", "sees": "'Sereni' label, tip on 2 lines, gold 'Add expense' tag, 2 outlined tiles Talk and Income", "worst": "Budget key left out in this short cell", "fault": "none"},
+ "large-least": {"code": "USB", "sees": "Label, tip line, gold '+ Add expense' tag, 2 by 2 grid Talk, Income, Budget, Expenses with icons", "worst": "the Expenses word sits close to its tile border", "fault": "none"},
+ "large-high": {"code": "BPR", "sees": "Label, tip, gold '+ Add expense' tag, then 4 very tall outlined tiles in a 2 by 2 grid", "worst": "the tiles are very tall with words alone in the middle", "fault": "none"},
+ "small-dark": {"code": "PWN", "sees": "Same as small on a black ground: label, gold 2-line 'Add expense' tag, outlined Talk pill", "worst": "empty band under the label, as in light", "fault": "none"},
+ "large-dark": {"code": "FHH", "sees": "Black ground, label, tip, gold '+ Add expense' tag, 4 outlined tiles Talk, Income, Budget, Expenses", "worst": "tile outlines are faint gold on black", "fault": "none"}
+}

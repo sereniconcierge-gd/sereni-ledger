@@ -1,0 +1,7 @@
+{"level": 3, "use": "personal", "core": "quick buttons that open the budget app: Add expense, Talk to Sereni, Add income, Budget; a money tip of the day", "asked": "make this app a widget; app look is black and gold", "theme": null, "manner": null, "play": false, "build": "word",
+ "ideas": [
+  {"name": "Gold quick launcher", "body": "next: label, tip of the day as hero line, a row of gold keys", "move": "keys", "holds": "each key opens one page of the app, tip line shows today's tip", "own": true, "ground": "#0B0B0B, #1C1A14, #D4AF37, #F3E3A8; dark #0B0B0B", "rows": "pill keys with icon and short word", "fit": 5, "calm": false},
+  {"name": "Ledger tag", "body": "count: a gold tag shape holding the main button Add expense", "move": "tag", "holds": "the tag is the main action", "own": true, "ground": "#0B0B0B, #1C1A14, #D4AF37; dark #0B0B0B", "rows": "two small keys under it", "fit": 3, "calm": false},
+  {"name": "Split bands", "body": "split: two bands, money out and money in, each opens its page", "move": "split", "holds": "left band expenses, right band income", "own": true, "ground": "#0B0B0B, #1C1A14, #D4AF37, #2E7D4F; dark #0B0B0B", "rows": "one band each", "fit": 3, "calm": false},
+  {"name": "Plain gold", "body": "list: label, tip in type, one filled gold button", "move": "keys", "holds": "button opens Add expense", "own": true, "ground": "#0B0B0B, #1C1A14, #D4AF37; dark #0B0B0B", "rows": "type only", "fit": 4, "calm": true}
+ ]}
